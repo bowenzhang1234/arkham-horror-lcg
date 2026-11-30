@@ -7,9 +7,10 @@
 }
 .ark-slot { display: inline-block; max-width: 100%; }
 .ark-card {
-  --accent: #8a8174;
-  --ink: #24180f;
-  --plate: #1a120e;
+  --accent: #6e6254;
+  --ink: #f0e6d2;
+  --plate: #14110e;
+  --brass: #b08948;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -17,25 +18,50 @@
   height: var(--h);
   box-sizing: border-box;
   padding: 0.45rem;
-  color: #f4ead8;
+  color: #f0e6d2;
   background:
-    linear-gradient(180deg, rgba(255,255,255,0.04), transparent 30%),
-    var(--plate);
-  border: 1px solid #f0d48a;
+    radial-gradient(120% 70% at 50% -8%, rgba(196, 160, 96, 0.16), transparent 42%),
+    radial-gradient(70% 55% at 100% 110%, color-mix(in srgb, var(--accent) 34%, transparent), transparent 52%),
+    radial-gradient(80% 70% at 0% 100%, rgba(0, 0, 0, 0.55), transparent 48%),
+    linear-gradient(168deg, #2c241c 0%, var(--plate) 46%, #090807 100%);
+  border: 1px solid #6a4e2c;
   border-radius: 16px;
-  box-shadow: inset 0 1px 0 rgba(255, 244, 214, 0.55), inset 0 0 0 1px rgba(255, 220, 140, 0.28), 0 10px 22px rgba(0,0,0,0.28);
+  box-shadow:
+    inset 0 0 0 1px rgba(212, 176, 112, 0.32),
+    inset 0 0 28px rgba(0, 0, 0, 0.62),
+    0 12px 24px rgba(0, 0, 0, 0.45);
   overflow: hidden;
   text-align: left;
 }
-.ark-card.faction-guardian { --accent: #3c7eb8; }
-.ark-card.faction-seeker { --accent: #d4a24a; }
-.ark-card.faction-rogue { --accent: #2f9a5a; }
-.ark-card.faction-mystic { --accent: #7d5cb8; }
-.ark-card.faction-survivor { --accent: #c45648; }
-.ark-card.faction-neutral { --accent: #9a9186; }
-.ark-card.faction-mythos { --accent: #8d3a42; }
-.ark-card.is-encounter { background: linear-gradient(180deg, #2a1418, #140c10); }
-.ark-card.is-weakness { background: linear-gradient(180deg, #2a241c, #14110e); border-style: dashed; }
+.ark-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  border-radius: inherit;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 16V5h11' fill='none' stroke='%23c4a36a' stroke-width='1.3'/%3E%3Cpath d='M7 13c2.2-3.4 6-5 9.2-3.2' fill='none' stroke='%238a6840' stroke-width='0.8'/%3E%3Cpath d='M5 9c2.4.6 3.6 2.8 2.8 5.2' fill='none' stroke='%236a5030' stroke-width='0.7'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M29 16V5H18' fill='none' stroke='%23c4a36a' stroke-width='1.3'/%3E%3Cpath d='M25 13c-2.2-3.4-6-5-9.2-3.2' fill='none' stroke='%238a6840' stroke-width='0.8'/%3E%3Cpath d='M27 9c-2.4.6-3.6 2.8-2.8 5.2' fill='none' stroke='%236a5030' stroke-width='0.7'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 16v11h11' fill='none' stroke='%23c4a36a' stroke-width='1.3'/%3E%3Cpath d='M7 19c2.2 3.4 6 5 9.2 3.2' fill='none' stroke='%238a6840' stroke-width='0.8'/%3E%3Cpath d='M5 23c2.4-.6 3.6-2.8 2.8-5.2' fill='none' stroke='%236a5030' stroke-width='0.7'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M29 16v11H18' fill='none' stroke='%23c4a36a' stroke-width='1.3'/%3E%3Cpath d='M25 19c-2.2 3.4-6 5-9.2 3.2' fill='none' stroke='%238a6840' stroke-width='0.8'/%3E%3Cpath d='M27 23c-2.4-.6-3.6-2.8-2.8-5.2' fill='none' stroke='%236a5030' stroke-width='0.7'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: 5px 5px, right 5px top 5px, left 5px bottom 5px, right 5px bottom 5px, center;
+  background-size: 22px 22px, 22px 22px, 22px 22px, 22px 22px, 160px 160px;
+  opacity: 0.72;
+  mix-blend-mode: soft-light;
+}
+.ark-card > * { position: relative; z-index: 1; }
+.ark-card.faction-guardian { --accent: #1d4e58; }
+.ark-card.faction-seeker { --accent: #8a5a28; }
+.ark-card.faction-rogue { --accent: #1c5a38; }
+.ark-card.faction-mystic { --accent: #4a3268; }
+.ark-card.faction-survivor { --accent: #6e2c28; }
+.ark-card.faction-neutral { --accent: #5c564e; }
+.ark-card.faction-mythos { --accent: #5a2428; }
+.ark-card.is-encounter { --plate: #120c0e; }
+.ark-card.is-weakness { --plate: #16130f; border-style: dashed; border-color: #7a5a32; }
 .ark-card.size-hand { --w: 156px; --h: 214px; }
 .ark-card.size-pile { --w: 210px; --h: 300px; }
 .ark-card.size-zoom { --w: 320px; --h: 460px; }
@@ -49,7 +75,7 @@
 .ark-card.is-exhausted { filter: saturate(0.25) brightness(0.72); transform: rotate(90deg); }
 .ark-card.is-unplayable { filter: grayscale(0.9) brightness(0.72); }
 .ark-card.is-hover.is-exhausted { transform: rotate(90deg) translateY(-6px); }
-.ark-name { display: flex; gap: 0.4rem; align-items: flex-start; min-width: 0; }
+.ark-name { display: flex; gap: 0.35rem; align-items: center; min-width: 0; }
 .ark-title { min-width: 0; flex: 1 1 auto; }
 .ark-name strong {
   display: block;
@@ -65,7 +91,7 @@
 .ark-card.size-hand,
 .ark-card.size-pile,
 .ark-card.size-map-mini { padding: 0.26rem 0.3rem; }
-.ark-name em { display: block; color: color-mix(in srgb, var(--accent) 55%, #f4ead8); font-size: 0.72rem; font-style: normal; }
+.ark-name em { display: block; color: color-mix(in srgb, var(--accent) 42%, #e4d3ae); font-size: 0.72rem; font-style: normal; }
 .ark-card.size-hand .ark-name em,
 .ark-card.size-pile .ark-name em,
 .ark-card.size-map-mini .ark-name em {
@@ -84,6 +110,31 @@
   box-shadow: none;
 }
 .ark-card.size-zoom .ark-cost, .ark-card.size-zoom .ark-threshold { width: 2.85rem; height: 2.85rem; }
+.ark-commits, .ark-vitals {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  margin-left: auto;
+}
+.ark-commits { gap: 0.08rem; }
+.ark-vitals { gap: 0.12rem; }
+.ark-commits i {
+  width: 2.15rem;
+  height: 2.15rem;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45));
+}
+.ark-commits i svg { width: 100%; height: 100%; display: block; }
+.ark-card.size-zoom .ark-commits i { width: 2.85rem; height: 2.85rem; }
+.ark-card.size-pile .ark-commits i { width: 1.45rem; height: 1.45rem; }
+.ark-card.size-hand .ark-commits i,
+.ark-card.size-map-mini .ark-commits i { width: 1.05rem; height: 1.05rem; }
+.ark-card.type-investigator .ark-vital svg { width: 1.45rem; }
+.ark-card.landscape.size-zoom.type-investigator .ark-vital svg { width: 2.05rem; }
+.ark-card.landscape.size-hand.type-investigator .ark-vital svg,
+.ark-card.landscape.size-map-mini.type-investigator .ark-vital svg { width: 0.92rem; }
+.ark-card.landscape.size-pile.type-investigator .ark-vital svg { width: 1.2rem; }
 .ark-card.size-pile .ark-cost, .ark-card.size-pile .ark-threshold { width: 1.45rem; height: 1.45rem; }
 .ark-card.size-hand .ark-cost, .ark-card.size-map-mini .ark-cost,
 .ark-card.size-hand .ark-threshold, .ark-card.size-map-mini .ark-threshold { width: 1.05rem; height: 1.05rem; }
@@ -154,7 +205,7 @@
 .ark-card.size-zoom .ark-skills i { width: 1.7rem; height: 1.7rem; }
 .ark-card.size-zoom .ark-skills i svg { width: 1.65rem; height: 1.65rem; }
 .ark-card.size-map-mini .ark-skills i, .ark-card.size-map-mini .ark-skills i svg { width: 0.95rem; height: 0.95rem; }
-.ark-traits { margin: 0.28rem 0 0; color: var(--accent); font-size: 0.72rem; letter-spacing: 0.04em; }
+.ark-traits { margin: 0.28rem 0 0; color: #cbb892; font-size: 0.72rem; letter-spacing: 0.04em; }
 .ark-card.size-hand .ark-traits,
 .ark-card.size-pile .ark-traits,
 .ark-card.size-map-mini .ark-traits {
@@ -168,16 +219,20 @@
   margin-top: 0.3rem;
   flex: 1 1 auto;
   min-height: 0;
-  background: linear-gradient(180deg, #f7edd8, #e7d3ae);
-  color: #2a2118;
-  border-radius: 8px;
+  background:
+    linear-gradient(180deg, rgba(232, 214, 180, 0.06), transparent 22%),
+    linear-gradient(180deg, rgba(22, 16, 14, 0.18), rgba(8, 6, 5, 0.62));
+  color: #f0e6d2;
+  border-radius: 6px;
   padding: 0.35rem 0.4rem;
   overflow: hidden;
   display: flex;
+  box-shadow: inset 0 0 0 1px rgba(176, 140, 80, 0.2), inset 0 12px 18px rgba(0, 0, 0, 0.32);
+  border-top: 1px solid rgba(196, 162, 96, 0.32);
 }
 .ark-fit-stack { display: flex; flex-direction: column; min-height: 0; height: 100%; width: 100%; }
-.ark-fit { flex: 1 1 auto; min-height: 0; height: auto; overflow: hidden; font-family: "Noto Serif SC", "Cormorant Garamond", serif; font-size: 15px; line-height: 1.35; }
-.ark-elder { display: flex; gap: 0.3rem; align-items: flex-start; margin: 0.25rem 0 0; font-weight: 700; flex: 0 0 auto; }
+.ark-fit { flex: 1 1 auto; min-height: 0; height: auto; overflow: hidden; font-family: "Noto Serif SC", "Cormorant Garamond", serif; font-size: 15px; line-height: 1.35; color: #f0e6d2; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.72); }
+.ark-elder { display: flex; gap: 0.3rem; align-items: flex-start; margin: 0.25rem 0 0; font-weight: 700; flex: 0 0 auto; color: #e8dec8; }
 .ark-card.landscape.size-zoom.type-investigator .ark-parchment {
   padding: 0.22rem 0.4rem 0.28rem;
   margin-top: 0.16rem;
@@ -186,12 +241,12 @@
 .ark-card.landscape.size-zoom.type-investigator .ark-elder { margin-top: 0.12rem; }
 .ark-card.landscape.size-zoom.type-investigator .ark-stats { margin-top: 0.14rem; gap: 0.16rem; }
 .ark-card.landscape.size-zoom.type-investigator .ark-traits { margin-top: 0.12rem; }
-.ark-elder .ark-mark { color: #6a3d12; }
+.ark-elder .ark-mark { color: #e4d3ae; }
 .ark-elder svg { width: 1.15rem; height: 1.15rem; }
 .ark-card.lang-en .ark-fit, .ark-rich.en { font-family: "Cormorant Garamond", serif; }
 .ark-key { font-weight: 700; }
 .ark-key svg { display: inline-block; width: 1.05em; height: 1.05em; vertical-align: -0.2em; margin-right: 0.15rem; }
-.ark-flavor { display: block; margin-top: 0.25rem; font-style: italic; color: #5c4632; }
+.ark-flavor { display: block; margin-top: 0.25rem; font-style: italic; color: #cbb892; }
 .ark-foot { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; margin-top: 0.28rem; }
 .ark-card.size-hand .ark-foot,
 .ark-card.size-pile .ark-foot,

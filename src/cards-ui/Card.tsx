@@ -84,10 +84,9 @@ export function CardFace({
     state?.hover ? "is-hover" : "",
   ].filter(Boolean).join(" ");
   const density = size === "zoom" || size === "pile" ? "detail" : "small";
-  const tight = size !== "zoom";
   const body = orientation === "landscape"
-    ? <Landscape card={card} lang={lang} compact={compact} tiny={tiny} tight={tight} />
-    : <Portrait card={card} lang={lang} compact={compact} tiny={tiny} tight={tight} />;
+    ? <Landscape card={card} lang={lang} compact={compact} tiny={tiny} />
+    : <Portrait card={card} lang={lang} compact={compact} tiny={tiny} />;
   return (
     <IconDensityProvider density={density}>
     <article className={className} data-card={card.id}>
@@ -104,28 +103,20 @@ export function CardFace({
   );
 }
 
-function Portrait({ card, lang, compact, tiny, tight }: { card: CardView; lang: CardLang; compact: boolean; tiny: boolean; tight: boolean }) {
+function Portrait({ card, lang, compact, tiny }: { card: CardView; lang: CardLang; compact: boolean; tiny: boolean }) {
   return (
     <>
       <header className="ark-name">
         {card.cost !== undefined && <EngravedIcon className="ark-cost" name="cost_badge" value={card.cost} mark={false} />}
         <span className="ark-title">
-          <CardName text={card.unique ? `✦ ${card.name}` : card.name} tight={tight} compact={compact} />
+          <CardName text={card.unique ? `✦ ${card.name}` : card.name} />
           {!tiny && <em>{card.typeLabel}</em>}
         </span>
+        <CommitIcons card={card} lang={lang} />
       </header>
       <div className="ark-art">
         {card.art ? <img src={card.art} alt="" /> : <span className="ark-art-empty" />}
         <span className="ark-vignette" />
-        {card.skills.length > 0 && (
-          <span className="ark-skills">
-            {card.skills.flatMap((item) => Array.from({ length: item.count }, (_, index) => (
-              <i key={`${item.skill}-${index}`} title={skillName(item.skill, lang)} aria-label={skillName(item.skill, lang)}>
-                <SkillGlyph skill={item.skill} />
-              </i>
-            )))}
-          </span>
-        )}
       </div>
       {!tiny && card.traits && <p className="ark-traits">{card.traits}</p>}
       {!compact && (
@@ -138,7 +129,7 @@ function Portrait({ card, lang, compact, tiny, tight }: { card: CardView; lang: 
   );
 }
 
-function Landscape({ card, lang, compact, tiny, tight }: { card: CardView; lang: CardLang; compact: boolean; tiny: boolean; tight: boolean }) {
+function Landscape({ card, lang, compact, tiny }: { card: CardView; lang: CardLang; compact: boolean; tiny: boolean }) {
   const artFirst = card.type !== "act";
   return (
     <div className={`ark-split ${artFirst ? "art-first" : "art-second"}`}>
@@ -150,9 +141,10 @@ function Landscape({ card, lang, compact, tiny, tight }: { card: CardView; lang:
         <header className="ark-name">
           {card.cost !== undefined && <EngravedIcon className="ark-cost" name="cost_badge" value={card.cost} mark={false} />}
           <span className="ark-title">
-            <CardName text={card.unique ? `✦ ${card.name}` : card.name} tight={tight} compact={compact} />
+            <CardName text={card.unique ? `✦ ${card.name}` : card.name} />
             {(card.subname || card.typeLabel) && <em>{card.subname || card.typeLabel}</em>}
           </span>
+          {card.type === "investigator" && <InvestigatorVitals card={card} lang={lang} />}
           {card.threshold && (
             <EngravedIcon className={`ark-threshold kind-${card.threshold.kind}`} name={card.threshold.kind} value={card.threshold.value} />
           )}
@@ -219,12 +211,12 @@ function Footer({ card, lang }: { card: CardView; lang: CardLang }) {
           <b className="ark-num">{card.uses.left !== undefined ? `${card.uses.left}/${card.uses.max}` : card.uses.max}</b>
         </span>
       )}
-      {card.health !== undefined && (
+      {card.type !== "investigator" && card.health !== undefined && (
         <span className="ark-vital health" title={zh ? "生命" : "Health"} aria-label={`${zh ? "生命" : "Health"} ${card.health}`}>
           <EngravedIcon name="health" value={card.health} />
         </span>
       )}
-      {card.sanity !== undefined && (
+      {card.type !== "investigator" && card.sanity !== undefined && (
         <span className="ark-vital sanity" title={zh ? "理智" : "Sanity"} aria-label={`${zh ? "理智" : "Sanity"} ${card.sanity}`}>
           <EngravedIcon name="sanity" value={card.sanity} />
         </span>
@@ -236,27 +228,61 @@ function Footer({ card, lang }: { card: CardView; lang: CardLang }) {
   );
 }
 
-function CardName({ text, tight, compact }: { text: string; tight: boolean; compact: boolean }) {
+function CardName({ text }: { text: string }) {
   const ref = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el || !tight) return;
-    const max = compact ? 11.5 : 13;
-    const min = 9;
+    if (!el) return;
+    el.style.fontSize = "";
     el.style.whiteSpace = "nowrap";
     el.style.overflow = "hidden";
     el.style.textOverflow = "clip";
+    if (el.clientWidth < 8) return;
+    const max = parseFloat(getComputedStyle(el).fontSize) || 16;
+    const min = 8;
     let size = max;
-    el.style.fontSize = `${size}px`;
     let guard = 0;
-    while (el.scrollWidth > el.clientWidth + 0.5 && size > min && guard < 20) {
+    while (el.scrollWidth > el.clientWidth + 0.5 && size > min && guard < 24) {
       size -= 0.5;
       el.style.fontSize = `${size}px`;
       guard += 1;
     }
     if (el.scrollWidth > el.clientWidth + 0.5) el.style.textOverflow = "ellipsis";
-  }, [text, tight, compact]);
+  }, [text]);
   return <strong ref={ref}>{text}</strong>;
+}
+
+function CommitIcons({ card, lang }: { card: CardView; lang: CardLang }) {
+  if (card.type !== "asset" && card.type !== "event" && card.type !== "skill") return null;
+  if (card.skills.length === 0) return null;
+  return (
+    <span className="ark-commits">
+      {card.skills.flatMap((item) => Array.from({ length: item.count }, (_, index) => (
+        <i key={`${item.skill}-${index}`} title={skillName(item.skill, lang)} aria-label={skillName(item.skill, lang)}>
+          <SkillGlyph skill={item.skill} />
+        </i>
+      )))}
+    </span>
+  );
+}
+
+function InvestigatorVitals({ card, lang }: { card: CardView; lang: CardLang }) {
+  if (card.health === undefined && card.sanity === undefined) return null;
+  const zh = lang === "zh";
+  return (
+    <span className="ark-vitals">
+      {card.health !== undefined && (
+        <span className="ark-vital health" title={zh ? "生命" : "Health"} aria-label={`${zh ? "生命" : "Health"} ${card.health}`}>
+          <EngravedIcon name="health" value={card.health} />
+        </span>
+      )}
+      {card.sanity !== undefined && (
+        <span className="ark-vital sanity" title={zh ? "理智" : "Sanity"} aria-label={`${zh ? "理智" : "Sanity"} ${card.sanity}`}>
+          <EngravedIcon name="sanity" value={card.sanity} />
+        </span>
+      )}
+    </span>
+  );
 }
 
 function skillName(skill: string, lang: CardLang): string {

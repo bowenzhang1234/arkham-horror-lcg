@@ -184,6 +184,9 @@ export const PAINTED_FILES = [
   "cultist",
   "tablet",
   "elder_sign",
+  "reaction",
+  "action",
+  "fast",
 ] as const;
 
 /** 256px masters used on zoom, the studio, and large chaos coins. */
@@ -209,6 +212,9 @@ export const PAINTED_HIRES_FILES = [
   "cultist",
   "tablet",
   "elder_sign",
+  "reaction",
+  "action",
+  "fast",
 ] as const;
 
 const FILE_BY_MARK: Partial<Record<MarkName, (typeof PAINTED_FILES)[number]>> = {
@@ -233,6 +239,9 @@ const FILE_BY_MARK: Partial<Record<MarkName, (typeof PAINTED_FILES)[number]>> = 
   cultist: "cultist",
   tablet: "tablet",
   elderSign: "elder_sign",
+  reaction: "reaction",
+  action: "action",
+  fast: "fast",
 };
 
 const PAINTED_HIRES = new Set<string>(PAINTED_HIRES_FILES);

@@ -62,8 +62,12 @@ const REALISTIC: { name: IconId | "cost_badge"; label: string }[] = [
   { name: "cultist", label: "Cultist" },
   { name: "tablet", label: "Tablet" },
   { name: "elderSign", label: "Elder sign" },
+  { name: "reaction", label: "Reaction" },
+  { name: "action", label: "Action" },
+  { name: "fast", label: "Free" },
 ];
 const ZOOM = ["01004", "01001", "01016", "01018", "01060"];
+const HAND = ["01004", "01001", "01016", "01090", "01060"];
 
 export function IconCompare() {
   const cards = studioCards("zh");
@@ -75,7 +79,7 @@ export function IconCompare() {
         <div>
           <p className="kicker">Realistic · painted coins</p>
           <h1>写实图标</h1>
-          <p>21 枚手绘硬币。放大、工作室和大号混乱标记用 256，手牌和牌桌小图标用 64。</p>
+          <p>手绘硬币。放大和工作室用 256，牌面文字和手牌用 64。</p>
         </div>
         <a href="/studio.html">返回卡牌</a>
       </header>
@@ -182,7 +186,7 @@ export function IconCompare() {
 
       <h2>手牌尺寸</h2>
       <div className="hand-row" id="hand-row">
-        {ZOOM.map((id) => <Card key={id} card={pick(id)} lang="zh" size="hand" theme="engraving" />)}
+        {HAND.map((id) => <Card key={id} card={pick(id)} lang="zh" size="hand" theme="engraving" />)}
       </div>
 
       <h2>混乱袋</h2>
