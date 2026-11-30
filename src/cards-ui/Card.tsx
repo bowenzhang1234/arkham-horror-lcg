@@ -308,7 +308,7 @@ const CLASS_LABEL: Record<CardLang, Record<string, string>> = {
 
 function HeroCompact({ card, lang }: { card: CardView; lang: CardLang }) {
   const heroClass = CLASS_LABEL[lang][card.faction] ?? card.faction;
-  const kind = [heroClass, card.traits].filter(Boolean).join(" · ");
+  const traits = card.traits ? card.traits.split(" · ").filter(Boolean) : [];
   return (
     <>
       <div className="ark-hero-top">
@@ -321,7 +321,11 @@ function HeroCompact({ card, lang }: { card: CardView; lang: CardLang }) {
         {card.subname && <p className="ark-role">{card.subname}</p>}
       </div>
       <StatLine card={card} lang={lang} />
-      <p className="ark-class">{kind}</p>
+      <p className="ark-class">
+        {[heroClass, ...traits].map((part, index) => (
+          <span key={part}>{index > 0 && <i className="ark-class-sep">·</i>}{part}</span>
+        ))}
+      </p>
     </>
   );
 }

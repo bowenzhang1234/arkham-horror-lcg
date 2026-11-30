@@ -308,8 +308,27 @@
   line-height: 1.15;
   letter-spacing: 0.02em;
 }
-.ark-hero-side .ark-stats { margin-top: 0; justify-content: space-between; }
+.ark-hero-side .ark-stats {
+  margin-top: 0;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0 0.55rem;
+}
+.ark-card.landscape.size-hand.type-investigator .ark-hero-side .ark-stats {
+  gap: 2.15rem;
+  padding: 0 0.75rem;
+}
 .ark-hero-side .ark-stat svg { width: 1.05rem; height: auto; }
+.ark-hero-side .ark-class {
+  display: block;
+  text-align: center;
+  padding: 0 0.7rem;
+  white-space: nowrap;
+}
+.ark-class-sep {
+  font-style: normal;
+  margin: 0 0.14rem;
+}
 .ark-card.landscape.size-pile .ark-stat svg { width: 1.6rem; }
 .ark-card.landscape.size-hand .ark-stat svg,
 .ark-card.landscape.size-map-mini .ark-stat svg { width: 1.12rem; }
