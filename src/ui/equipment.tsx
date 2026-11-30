@@ -211,6 +211,7 @@ function EquipCard({
       <GameCard
         defId={def.id}
         lang={lang}
+        size="pile"
         exhausted={inst.exhausted}
         damage={inst.tokens.damage ?? 0}
         horror={inst.tokens.horror ?? 0}

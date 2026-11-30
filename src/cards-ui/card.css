@@ -1,0 +1,188 @@
+.ark-slot { display: inline-block; max-width: 100%; }
+.ark-card {
+  --accent: #8a8174;
+  --ink: #24180f;
+  --plate: #1a120e;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: var(--w);
+  height: var(--h);
+  box-sizing: border-box;
+  padding: 0.45rem;
+  color: #f4ead8;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.04), transparent 30%),
+    var(--plate);
+  border: 1px solid color-mix(in srgb, var(--accent) 70%, #f0d78c);
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 1px rgba(240, 215, 140, 0.16), 0 10px 22px rgba(0,0,0,0.28);
+  overflow: hidden;
+  text-align: left;
+}
+.ark-card.faction-guardian { --accent: #3c7eb8; }
+.ark-card.faction-seeker { --accent: #d4a24a; }
+.ark-card.faction-rogue { --accent: #2f9a5a; }
+.ark-card.faction-mystic { --accent: #7d5cb8; }
+.ark-card.faction-survivor { --accent: #c45648; }
+.ark-card.faction-neutral { --accent: #9a9186; }
+.ark-card.faction-mythos { --accent: #8d3a42; }
+.ark-card.is-encounter { background: linear-gradient(180deg, #2a1418, #140c10); }
+.ark-card.is-weakness { background: linear-gradient(180deg, #2a241c, #14110e); border-style: dashed; }
+.ark-card.size-hand { --w: 156px; --h: 214px; }
+.ark-card.size-pile { --w: 210px; --h: 300px; }
+.ark-card.size-zoom { --w: 320px; --h: 460px; }
+.ark-card.size-map-mini { --w: 132px; --h: 168px; }
+.ark-card.landscape.size-hand { --w: 280px; --h: 150px; }
+.ark-card.landscape.size-pile { --w: 360px; --h: 190px; }
+.ark-card.landscape.size-zoom { --w: 560px; --h: 300px; }
+.ark-card.landscape.size-map-mini { --w: 220px; --h: 112px; }
+.ark-card.is-hover { transform: translateY(-8px); box-shadow: inset 0 0 0 1px rgba(240,215,140,.2), 0 18px 30px rgba(0,0,0,.4); }
+.ark-card.is-selected { outline: 3px solid #f0d78c; box-shadow: 0 0 0 4px rgba(240, 215, 140, 0.28), 0 12px 28px rgba(0,0,0,.4); }
+.ark-card.is-exhausted { filter: saturate(0.25) brightness(0.72); transform: rotate(90deg); }
+.ark-card.is-unplayable { filter: grayscale(0.9) brightness(0.72); }
+.ark-card.is-hover.is-exhausted { transform: rotate(90deg) translateY(-6px); }
+.ark-name { display: flex; gap: 0.4rem; align-items: flex-start; min-width: 0; }
+.ark-name strong {
+  display: block;
+  font-family: "Noto Serif SC", "Cormorant Garamond", serif;
+  font-size: 1rem;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+}
+.ark-card.size-zoom .ark-name strong { font-size: 1.35rem; }
+.ark-card.size-map-mini .ark-name strong { font-size: 0.78rem; }
+.ark-name em { display: block; color: color-mix(in srgb, var(--accent) 55%, #f4ead8); font-size: 0.72rem; font-style: normal; }
+.ark-cost, .ark-threshold {
+  flex: 0 0 auto;
+  width: 1.7rem;
+  height: 1.7rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff6dd, var(--accent) 42%, #1a120e 78%);
+  color: #1a120e;
+  font-family: "Cormorant Garamond", serif;
+  font-size: 1.05rem;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.35);
+}
+.ark-threshold.kind-doom { background: radial-gradient(circle at 35% 30%, #f3e4ff, #6a3d86 50%, #1a1020); color: #fff; }
+.ark-threshold.kind-clue { background: radial-gradient(circle at 35% 30%, #e7fbff, #1f8a8a 50%, #102018); color: #fff; }
+.ark-art {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: 0.3rem;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #100c0a;
+  box-shadow: inset 0 0 0 1px rgba(240, 215, 140, 0.28);
+  display: grid;
+  place-items: center;
+}
+.ark-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform: scale(1.12);
+}
+.ark-art-empty {
+  width: 100%;
+  height: 100%;
+  background:
+    radial-gradient(circle at 30% 30%, rgba(224, 194, 122, 0.18), transparent 46%),
+    repeating-linear-gradient(135deg, rgba(255,255,255,0.03) 0 8px, transparent 8px 16px),
+    #1a120e;
+}
+.ark-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 46%, rgba(0,0,0,0.55) 100%);
+  pointer-events: none;
+}
+.ark-skills {
+  position: absolute;
+  right: 0.25rem;
+  top: 0.3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.ark-skills i, .ark-key svg, .ark-slot-icon svg, .ark-stats svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  display: block;
+  fill: currentColor;
+}
+.ark-skills i {
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 4px;
+  background: rgba(16, 10, 8, 0.78);
+  color: #f4ead8;
+  display: grid;
+  place-items: center;
+}
+.ark-traits { margin: 0.28rem 0 0; color: var(--accent); font-size: 0.72rem; letter-spacing: 0.04em; }
+.ark-parchment {
+  margin-top: 0.3rem;
+  flex: 1 1 34%;
+  min-height: 0;
+  background: linear-gradient(180deg, #f7edd8, #e7d3ae);
+  color: #2a2118;
+  border-radius: 8px;
+  padding: 0.35rem 0.4rem;
+  overflow: hidden;
+}
+.ark-fit { height: 100%; overflow: hidden; font-family: "Noto Serif SC", "Cormorant Garamond", serif; font-size: 15px; line-height: 1.35; }
+.ark-card.lang-en .ark-fit, .ark-rich.en { font-family: "Cormorant Garamond", serif; }
+.ark-key { font-weight: 700; }
+.ark-key svg { display: inline-block; vertical-align: -2px; margin-right: 0.12rem; }
+.ark-flavor { display: block; margin-top: 0.25rem; font-style: italic; color: #5c4632; }
+.ark-foot { display: flex; flex-wrap: wrap; gap: 0.2rem 0.35rem; margin-top: 0.28rem; font-size: 0.68rem; }
+.ark-badge, .ark-slot-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  border-radius: 999px;
+  padding: 0.05rem 0.35rem;
+  background: rgba(0,0,0,0.35);
+}
+.ark-badge.health { color: #f0b4b4; }
+.ark-badge.sanity { color: #b9c8f5; }
+.ark-split { display: grid; grid-template-columns: 42% 1fr; gap: 0.45rem; height: 100%; min-height: 0; }
+.ark-split.art-second { grid-template-columns: 1fr 42%; }
+.ark-split.art-second .ark-art { order: 2; }
+.ark-side { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.ark-side .ark-parchment { flex: 1; }
+.ark-stats { display: flex; gap: 0.35rem; margin-top: 0.35rem; }
+.ark-stats span {
+  display: grid;
+  justify-items: center;
+  min-width: 1.8rem;
+  color: var(--accent);
+}
+.ark-stats b { font-family: "Cormorant Garamond", serif; font-size: 1.15rem; color: #f4ead8; }
+.ark-tokens { position: absolute; left: 0.4rem; bottom: 0.4rem; display: flex; gap: 0.2rem; }
+.ark-token {
+  min-width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff8e8;
+  font-size: 0.75rem;
+  font-weight: 700;
+  box-shadow: inset 0 -2px 3px rgba(0,0,0,.35), 0 2px 4px rgba(0,0,0,.4);
+}
+.ark-zoom-layer {
+  position: fixed;
+  z-index: 70;
+  left: 50%;
+  top: 12vh;
+  transform: translateX(-50%);
+  pointer-events: none;
+  filter: drop-shadow(0 24px 40px rgba(0,0,0,.55));
+}
+.ark-card.lang-en .ark-name strong,
+.ark-card.lang-en .ark-fit { font-family: "Cormorant Garamond", "Noto Serif SC", serif; }

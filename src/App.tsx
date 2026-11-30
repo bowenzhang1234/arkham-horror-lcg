@@ -226,7 +226,7 @@ function Home({ lang, show, canResume, onNew, onResume, onLibrary }: { lang: Lan
   return (
     <main className="home">
       <section className="hero">
-        <GameCard defId="01104" lang={lang} />
+        <GameCard defId="01104" lang={lang} size="zoom" />
         <div>
           <div className="kicker">{lang === "en" ? "Arkham, 1925" : "阿卡姆，1925"}</div>
           <h2>{lang === "en" ? "The door is gone." : "门消失了。"}</h2>
@@ -539,7 +539,7 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
                 }}
               >
                 {selected && <span className="check">✓</span>}
-                <GameCard defId={game.cards[iid]!.defId} lang={lang} />
+                <GameCard defId={game.cards[iid]!.defId} lang={lang} size="hand" preview selected={selected} unplayable={!playable && !choosing} />
               </div>
             );
           })}
@@ -585,7 +585,7 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
               <button aria-pressed={heroFace === "front"} onClick={() => setHeroFace("front")}>{lang === "en" ? "Front" : "正面"}</button>
               <button aria-pressed={heroFace === "back"} onClick={() => setHeroFace("back")}>{lang === "en" ? "Back" : "背面"}</button>
             </div>
-            <GameCard defId={player.id} lang={lang} face={heroFace} />
+            <GameCard defId={player.id} lang={lang} face={heroFace} size="zoom" />
             <button className="primary" onClick={() => setHeroFace(null)}>{lang === "en" ? "Return" : "返回"}</button>
           </div>
         </div>
@@ -756,7 +756,7 @@ function LocationTile({ id, game, lang, show, legal, here, onMove }: {
   return (
     <button className={`location-card ${here ? "is-selected" : legal ? "legal" : "is-dim"}`} aria-pressed={here} disabled={!legal && !here} onClick={() => { if (legal) onMove(); }}>
       {here && <span className="check">✓</span>}
-      <GameCard defId={id} lang={lang} />
+      <GameCard defId={id} lang={lang} size="map-mini" />
       <span className="loc-note">
         {!place?.inPlay && (lang === "en" ? "Not in play" : "尚未入场")}
         {place?.inPlay && !place.revealed && (lang === "en" ? "Unrevealed" : "未揭示")}
@@ -852,7 +852,7 @@ function StoryCard({ id, kicker, extra, onOpen, lang }: { id: string; kicker: st
       onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onOpen(id); } }}
     >
       <div className="kicker">{kicker} {extra}</div>
-      <GameCard defId={id} lang={lang} />
+      <GameCard defId={id} lang={lang} size="pile" />
     </div>
   );
 }
@@ -865,7 +865,7 @@ function StoryReader({ id, lang, show, onClose }: { id: string; lang: LangMode; 
   return (
     <div className="overlay" onClick={onClose}>
       <div className="story-sheet" onClick={(event) => event.stopPropagation()}>
-        <GameCard defId={id} lang={lang} />
+        <GameCard defId={id} lang={lang} size="pile" />
         <div className="story-read">
           <div className="kicker">{kind}</div>
           <h2>{name}</h2>

@@ -567,6 +567,10 @@ button.hot { border-color: #e0c27a; background: rgba(224, 194, 122, 0.16); color
 @keyframes tokenOut { from { opacity: 0; transform: translateY(30px) scale(0.4); } to { opacity: 1; transform: none; } }
 @keyframes tokenFlip { from { transform: rotateY(180deg); } to { transform: rotateY(0); } }
 
+.panel.agenda .ark-card, .panel.act .ark-card { --w: 100%; width: 100%; --h: 210px; }
+.location-card .ark-slot { max-width: 100%; }
+.hand-card .ark-slot { width: 100%; }
+
 .game-card {
   width: 100%;
   display: flex;

@@ -1,0 +1,23 @@
+body { margin: 0; background: #100c14; color: #f4ead8; font-family: Outfit, "Noto Serif SC", sans-serif; }
+.studio { padding: 1rem 1.2rem 3rem; }
+.studio header, .studio-bar { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
+.studio header { justify-content: space-between; }
+.kicker { letter-spacing: 0.18em; text-transform: uppercase; color: #e0c27a; font-size: 0.75rem; margin: 0; }
+h1 { font-family: "Cormorant Garamond", "Noto Serif SC", serif; margin: 0.1rem 0 0.6rem; }
+a { color: #e0c27a; }
+.studio-bar { margin-bottom: 1rem; }
+.studio-bar button, .studio-bar select {
+  background: transparent;
+  color: inherit;
+  border: 1px solid rgba(224, 194, 122, 0.35);
+  border-radius: 999px;
+  padding: 0.35rem 0.7rem;
+}
+.studio-bar button[aria-pressed="true"], .studio-grid button.on { outline: 2px solid #f0d78c; }
+.studio-grid { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; }
+.studio-grid > button { background: transparent; border: none; padding: 0; color: inherit; cursor: pointer; }
+.studio-zoom {
+  position: fixed; inset: 0; background: rgba(6, 4, 8, 0.78);
+  display: grid; place-items: center; z-index: 20;
+}
+.studio-zoom p { text-align: center; color: #e0c27a; }

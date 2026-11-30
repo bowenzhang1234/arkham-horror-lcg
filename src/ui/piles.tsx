@@ -89,7 +89,7 @@ export function PileViewer({
           {ids.map((iid) => {
             const card = game.cards[iid];
             if (!card) return null;
-            return <GameCard key={iid} defId={card.defId} lang={lang} />;
+            return <GameCard key={iid} defId={card.defId} lang={lang} size="pile" />;
           })}
         </div>
         {ids.length === 0 && <p className="sts-empty">{zh ? "这里没有牌。" : "Nothing in this pile."}</p>}
