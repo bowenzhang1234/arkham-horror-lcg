@@ -28,13 +28,18 @@ export function FitText({ text, lang }: { text: string; lang: CardLang }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el || el.clientHeight < 8) return;
+    const stack = el?.parentElement;
+    if (!el || !stack || el.clientHeight < 8) return;
     let size = 15;
-    el.style.fontSize = `${size}px`;
+    const apply = (next: number) => {
+      stack.style.fontSize = `${next}px`;
+      stack.style.fontWeight = "400";
+    };
+    apply(size);
     let guard = 0;
     while (el.scrollHeight > el.clientHeight && size > 8 && guard < 28) {
       size -= 0.5;
-      el.style.fontSize = `${size}px`;
+      apply(size);
       guard += 1;
     }
   }, [text, lang]);

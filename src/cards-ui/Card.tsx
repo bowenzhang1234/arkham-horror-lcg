@@ -106,14 +106,16 @@ export function CardFace({
 function Portrait({ card, lang, compact, tiny }: { card: CardView; lang: CardLang; compact: boolean; tiny: boolean }) {
   return (
     <>
-      <header className="ark-name">
-        {card.cost !== undefined && <EngravedIcon className="ark-cost" name="cost_badge" value={card.cost} mark={false} />}
-        <span className="ark-title">
-          <CardName text={card.unique ? `✦ ${card.name}` : card.name} />
-          {!tiny && <em>{card.typeLabel}</em>}
-        </span>
-        <CommitIcons card={card} lang={lang} />
-      </header>
+      <div className="ark-head">
+        <header className="ark-name">
+          {card.cost !== undefined && <EngravedIcon className="ark-cost" name="cost_badge" value={card.cost} mark={false} />}
+          <span className="ark-title">
+            <CardName text={card.unique ? `✦ ${card.name}` : card.name} />
+          </span>
+          <CommitIcons card={card} lang={lang} />
+        </header>
+        {!tiny && <em className="ark-type">{card.typeLabel}</em>}
+      </div>
       <div className="ark-art">
         {card.art ? <img src={card.art} alt="" /> : <span className="ark-art-empty" />}
         <span className="ark-vignette" />
@@ -137,37 +139,33 @@ function Landscape({ card, lang, compact, tiny }: { card: CardView; lang: CardLa
         {card.art ? <img src={card.art} alt="" /> : <span className="ark-art-empty" />}
         <span className="ark-vignette" />
       </div>
-      <div className="ark-side">
-        <header className="ark-name">
-          {card.cost !== undefined && <EngravedIcon className="ark-cost" name="cost_badge" value={card.cost} mark={false} />}
-          <span className="ark-title">
-            <CardName text={card.unique ? `✦ ${card.name}` : card.name} />
-            {(card.subname || card.typeLabel) && <em>{card.subname || card.typeLabel}</em>}
-          </span>
-          {card.type === "investigator" && <InvestigatorVitals card={card} lang={lang} />}
-          {card.threshold && (
-            <EngravedIcon className={`ark-threshold kind-${card.threshold.kind}`} name={card.threshold.kind} value={card.threshold.value} />
-          )}
-        </header>
-        {card.statLine && (
-          <div className="ark-stats">
-            {card.statLine.map((stat) => {
-              const name = skillName(stat.skill, lang);
-              return (
-                <span key={stat.skill} className="ark-stat" title={name} aria-label={`${name} ${stat.value}`}>
-                  <EngravedIcon name={stat.skill} value={stat.value} />
-                </span>
-              );
-            })}
-          </div>
+      <div className={`ark-side ${compact && card.type === "investigator" ? "ark-hero-side" : ""}`}>
+        {compact && card.type === "investigator" ? (
+          <HeroCompact card={card} lang={lang} />
+        ) : (
+          <>
+            <header className="ark-name">
+              {card.cost !== undefined && <EngravedIcon className="ark-cost" name="cost_badge" value={card.cost} mark={false} />}
+              <span className="ark-title">
+                <CardName text={card.unique ? `✦ ${card.name}` : card.name} />
+              </span>
+              {card.type === "investigator" && <InvestigatorVitals card={card} lang={lang} />}
+              {card.threshold && (
+                <EngravedIcon className={`ark-threshold kind-${card.threshold.kind}`} name={card.threshold.kind} value={card.threshold.value} />
+              )}
+            </header>
+            {card.type === "investigator" && card.subname && <p className="ark-role">{card.subname}</p>}
+            {card.type !== "investigator" && (card.subname || card.typeLabel) && <em className="ark-type">{card.subname || card.typeLabel}</em>}
+            <StatLine card={card} lang={lang} />
+            {!tiny && card.traits && <p className="ark-traits">{card.traits}</p>}
+            {!compact && (
+              <div className="ark-parchment">
+                <Rules card={card} lang={lang} />
+              </div>
+            )}
+            {!tiny && <Footer card={card} lang={lang} />}
+          </>
         )}
-        {!tiny && card.traits && <p className="ark-traits">{card.traits}</p>}
-        {!compact && (
-          <div className="ark-parchment">
-            <Rules card={card} lang={lang} />
-          </div>
-        )}
-        {!tiny && <Footer card={card} lang={lang} />}
       </div>
     </div>
   );
@@ -228,7 +226,7 @@ function Footer({ card, lang }: { card: CardView; lang: CardLang }) {
   );
 }
 
-function CardName({ text }: { text: string }) {
+function CardName({ text, ellipsis = true }: { text: string; ellipsis?: boolean }) {
   const ref = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -239,16 +237,16 @@ function CardName({ text }: { text: string }) {
     el.style.textOverflow = "clip";
     if (el.clientWidth < 8) return;
     const max = parseFloat(getComputedStyle(el).fontSize) || 16;
-    const min = 8;
+    const min = ellipsis ? 8 : 6.5;
     let size = max;
     let guard = 0;
-    while (el.scrollWidth > el.clientWidth + 0.5 && size > min && guard < 24) {
+    while (el.scrollWidth > el.clientWidth + 0.5 && size > min && guard < 28) {
       size -= 0.5;
       el.style.fontSize = `${size}px`;
       guard += 1;
     }
-    if (el.scrollWidth > el.clientWidth + 0.5) el.style.textOverflow = "ellipsis";
-  }, [text]);
+    if (ellipsis && el.scrollWidth > el.clientWidth + 0.5) el.style.textOverflow = "ellipsis";
+  }, [text, ellipsis]);
   return <strong ref={ref}>{text}</strong>;
 }
 
@@ -273,15 +271,58 @@ function InvestigatorVitals({ card, lang }: { card: CardView; lang: CardLang }) 
     <span className="ark-vitals">
       {card.health !== undefined && (
         <span className="ark-vital health" title={zh ? "生命" : "Health"} aria-label={`${zh ? "生命" : "Health"} ${card.health}`}>
-          <EngravedIcon name="health" value={card.health} />
+          <EngravedIcon name="health" />
+          <b className="ark-num">{card.health}</b>
         </span>
       )}
       {card.sanity !== undefined && (
         <span className="ark-vital sanity" title={zh ? "理智" : "Sanity"} aria-label={`${zh ? "理智" : "Sanity"} ${card.sanity}`}>
-          <EngravedIcon name="sanity" value={card.sanity} />
+          <EngravedIcon name="sanity" />
+          <b className="ark-num">{card.sanity}</b>
         </span>
       )}
     </span>
+  );
+}
+
+function StatLine({ card, lang }: { card: CardView; lang: CardLang }) {
+  if (!card.statLine) return null;
+  return (
+    <div className="ark-stats">
+      {card.statLine.map((stat) => {
+        const name = skillName(stat.skill, lang);
+        return (
+          <span key={stat.skill} className="ark-stat" title={name} aria-label={`${name} ${stat.value}`}>
+            <EngravedIcon name={stat.skill} value={stat.value} />
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+const CLASS_LABEL: Record<CardLang, Record<string, string>> = {
+  zh: { guardian: "守护者", seeker: "探求者", rogue: "流浪者", mystic: "潜修者", survivor: "求生者", neutral: "中立", mythos: "神话" },
+  en: { guardian: "Guardian", seeker: "Seeker", rogue: "Rogue", mystic: "Mystic", survivor: "Survivor", neutral: "Neutral", mythos: "Mythos" },
+};
+
+function HeroCompact({ card, lang }: { card: CardView; lang: CardLang }) {
+  const heroClass = CLASS_LABEL[lang][card.faction] ?? card.faction;
+  const kind = [heroClass, card.traits].filter(Boolean).join(" · ");
+  return (
+    <>
+      <div className="ark-hero-top">
+        <header className="ark-name">
+          <span className="ark-title">
+            <CardName text={card.unique ? `✦ ${card.name}` : card.name} ellipsis={false} />
+          </span>
+          <InvestigatorVitals card={card} lang={lang} />
+        </header>
+        {card.subname && <p className="ark-role">{card.subname}</p>}
+      </div>
+      <StatLine card={card} lang={lang} />
+      <p className="ark-class">{kind}</p>
+    </>
   );
 }
 

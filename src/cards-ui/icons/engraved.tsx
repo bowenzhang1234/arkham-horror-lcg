@@ -294,10 +294,10 @@ function PaintedCoin({
           value={numeral}
           x={32}
           y={32.5}
-          size={numeral.length > 1 ? 15 : 20}
+          size={numeral.length > 1 ? 18 : 26}
           fill="#f7f1e2"
           halo="#1a1008"
-          weight={0.35}
+          weight={0.55}
           filter={`url(#${shadowId})`}
         />
       )}
