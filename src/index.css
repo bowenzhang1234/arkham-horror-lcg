@@ -117,7 +117,7 @@ textarea { width: 100%; min-height: 120px; background: #120e16; border: 1px soli
 .table {
   position: relative;
   flex: 1; display: grid;
-  grid-template-columns: 320px minmax(0, 1fr) 280px;
+  grid-template-columns: 280px minmax(0, 1fr) 280px;
   grid-template-rows: minmax(0, 1fr) auto;
   gap: 0.7rem; padding: 0.75rem; min-height: 0;
   background:
@@ -160,7 +160,53 @@ textarea { width: 100%; min-height: 120px; background: #120e16; border: 1px soli
 @media (prefers-reduced-motion: reduce) {
   .scene-mid, .scene-far, .scene-flicker, .scene-fog i { animation: none !important; }
 }
-.investigator-panel { grid-row: 1; overflow: auto; }
+.investigator-panel { grid-row: 1; align-self: start; max-height: 100%; overflow: auto; }
+.inv-head { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 0.55rem; align-items: start; }
+.inv-head .portrait { width: 84px; height: 112px; object-fit: cover; object-position: center 16%; margin: 0; }
+.inv-head h2 { font-size: 1.35rem; line-height: 1.05; overflow-wrap: anywhere; }
+.inv-head .game-token svg { width: 28px; height: 28px; }
+.loadout { display: grid; gap: 0.35rem; margin-top: 0.55rem; }
+.loadout-head, .loadout-meta, .stat-line, .slot-pips { display: flex; flex-wrap: wrap; gap: 0.35rem 0.55rem; align-items: center; }
+.loadout-meta, .slot-pips { color: var(--mist); font-size: 0.78rem; }
+.equip-open { display: inline-flex; align-items: center; gap: 0.4rem; border-color: var(--gold); background: rgba(224, 194, 122, 0.16); }
+.equip-open kbd { border: 1px solid var(--gold-dim); border-radius: 4px; padding: 0 0.28rem; font-size: 0.75rem; }
+.stat-tip { position: relative; background: rgba(0,0,0,0.35); border-radius: 999px; padding: 0.12rem 0.45rem; font-size: 0.82rem; }
+.stat-tip em { color: var(--gold); font-style: normal; }
+.stat-tip .tip {
+  display: none; position: absolute; left: 0; top: calc(100% + 4px); z-index: 8; min-width: 210px;
+  background: rgba(12, 8, 14, 0.96); border: 1px solid var(--gold-dim); border-radius: 10px; padding: 0.45rem 0.6rem;
+  color: var(--parchment); font-size: 0.78rem;
+}
+.stat-tip:hover .tip, .stat-tip:focus .tip, .stat-tip:focus-within .tip { display: grid; gap: 0.15rem; }
+.slot-pips span { display: inline-flex; align-items: center; gap: 0.18rem; }
+.slot-pips b { width: 0.7rem; height: 0.95rem; border-radius: 2px; border: 1px solid var(--gold-dim); display: inline-block; }
+.slot-pips b.filled { background: var(--gold); }
+.table.gear-open .hand-bar { z-index: 45; }
+.equip-overlay { align-items: start; padding: 0.45rem 0.8rem 210px; }
+.equip-sheet { height: calc(100vh - 230px); max-height: calc(100vh - 230px); width: min(1180px, 100%); }
+.equip-body { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem 0.8rem; padding: 0.2rem 1rem 0.8rem; align-content: start; }
+.equip-row header { display: flex; justify-content: space-between; color: var(--gold); margin-bottom: 0.25rem; }
+.equip-slots { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.equip-empty {
+  width: 72px; min-height: 96px; border: 1px dashed rgba(224, 194, 122, 0.45); border-radius: 10px;
+  display: grid; place-items: center; color: var(--mist); font-size: 0.8rem;
+}
+.equip-card {
+  width: min(360px, 100%); display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 0.45rem;
+  background: rgba(0,0,0,0.35); border: 1px solid var(--line); border-radius: 12px; padding: 0.35rem; text-align: left;
+}
+.equip-card.wide { width: min(420px, 100%); }
+.equip-card img { width: 112px; height: 156px; object-fit: contain; background: #140e0c; border-radius: 8px; }
+.equip-card strong { display: block; }
+.equip-card em { color: var(--mist); font-size: 0.8rem; }
+.equip-card p { margin: 0.25rem 0; }
+.equip-card.exhausted img { filter: grayscale(0.85) brightness(0.7); }
+.equip-card .stamp { color: var(--bad); }
+.equip-tokens { display: flex; align-items: center; gap: 0.25rem; }
+.equip-card .game-token svg { width: 26px; height: 26px; }
+.equip-actions { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.equip-actions button { border-radius: 10px; padding: 0.3rem 0.55rem; font-size: 0.82rem; }
+.equip-actions button:disabled { opacity: 0.4; cursor: not-allowed; }
 .board { position: relative; grid-column: 2; grid-row: 1; display: flex; flex-direction: column; gap: 0.55rem; min-height: 0; }
 .table.map-mode .map-wrap { background: rgba(8, 14, 12, 0.9); border-radius: 16px; padding: 0.4rem; }
 .map-wrap { position: relative; flex: 1; min-height: 0; }
@@ -438,7 +484,7 @@ button.hot { border-color: #e0c27a; background: rgba(224, 194, 122, 0.16); color
 .hint { font-size: 0.85rem; color: var(--mist); }
 
 .overlay {
-  position: fixed; inset: 0; background: rgba(6, 4, 8, 0.72); display: grid; place-items: center; z-index: 20; padding: 1rem;
+  position: fixed; inset: 0; background: rgba(6, 4, 8, 0.72); display: grid; place-items: center; z-index: 46; padding: 1rem;
 }
 .modal {
   width: min(560px, 100%); max-height: calc(100vh - 2rem); overflow: auto;

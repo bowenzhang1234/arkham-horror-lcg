@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ROADMAP } from "./content/roadmap.ts";
 import { collection, newCampaign, parseDeckJson, upgradeCost, validateDeck, type SlotLine } from "./engine/deck.ts";
-import type { CampaignState, CardInst, Difficulty, GameState, L10n, LangMode, Slot } from "./engine/model.ts";
+import type { CampaignState, CardInst, Difficulty, GameState, L10n, LangMode } from "./engine/model.ts";
 import { apply, createGame, legalActions, type LegalAction } from "./engine/play.ts";
 import { applyResolution } from "./engine/progress.ts";
-import { cardDef, slotLimit, slotsUsed } from "./engine/query.ts";
+import { cardDef } from "./engine/query.ts";
 import { getCampaign, mustCard } from "./engine/registry.ts";
 import { traitLine } from "./ui/copy.ts";
 import { CardImage } from "./ui/art.tsx";
@@ -15,6 +15,7 @@ import { PileViewer, playerDeckIds, type PileKind } from "./ui/piles.tsx";
 import { GameToken } from "./ui/tokens.tsx";
 import { LocationScene } from "./ui/scene.tsx";
 import { EndScreen } from "./ui/end.tsx";
+import { EquipmentScreen, LoadoutSummary } from "./ui/equipment.tsx";
 
 const SAVE_KEY = "notz-save-v1";
 const LANG_KEY = "notz-lang";
@@ -370,6 +371,7 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
   const [spend, setSpend] = useState(false);
   const [showMap, setShowMap] = useState(false);
   const [story, setStory] = useState<string | null>(null);
+  const [gear, setGear] = useState(false);
   const resources = useRef(player.resources);
   useEffect(() => {
     if (player.resources < resources.current) {
@@ -396,37 +398,59 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
       window.removeEventListener("drop", end);
     };
   }, [drag]);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "e" && event.key !== "E") return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const tag = (event.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      if (game.resolution) return;
+      event.preventDefault();
+      setGear((open) => !open);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [game.resolution]);
 
   function toggle(iid: string) {
     setPicked(picked.includes(iid) ? picked.filter((id) => id !== iid) : [...picked, iid]);
   }
 
   return (
-    <main className={`table ${showMap ? "map-mode" : "scene-mode"}`}>
+    <main className={`table ${showMap ? "map-mode" : "scene-mode"} ${gear ? "gear-open" : ""}`}>
       <LocationScene game={game} locationId={player.locationId} lang={lang} show={show} />
       <button className="pile-icon deck-view" onClick={() => setPile("deck")} aria-label={lang === "en" ? "View deck" : "查看牌组"}>
         <span className="pile-stack" />
         <b>{playerDeckIds(game, player.id).length}</b>
       </button>
       <section className="panel investigator-panel">
-        <CardImage code={player.id} alt={lang === "en" ? mustCard(player.id).name.en : mustCard(player.id).name.zh} className={lang === "zh" ? "portrait crop" : "portrait"} />
-        <h2>{lang === "en" ? mustCard(player.id).name.en : mustCard(player.id).name.zh}</h2>
-        <div className="token-row">
-          <GameToken kind="resource" count={player.resources} lang={lang} flash={spend} />
-          <GameToken kind="clue" count={player.clues} lang={lang} />
-          <span className="token-pill">{lang === "en" ? "Actions" : "行动"} {player.actions}</span>
+        <div className="inv-head">
+          <CardImage code={player.id} alt={lang === "en" ? mustCard(player.id).name.en : mustCard(player.id).name.zh} className="portrait crop" />
+          <div>
+            <h2>{lang === "en" ? mustCard(player.id).name.en : mustCard(player.id).name.zh}</h2>
+            <div className="token-row">
+              <GameToken kind="resource" count={player.resources} lang={lang} flash={spend} />
+              <GameToken kind="clue" count={player.clues} lang={lang} />
+              <span className="token-pill">{lang === "en" ? "Actions" : "行动"} {player.actions}</span>
+            </div>
+            <div className="token-row">
+              <GameToken kind="damage" count={player.damage} lang={lang} />
+              <span className="token-max">/ {mustCard(player.id).investigator!.health}</span>
+              <GameToken kind="horror" count={player.horror} lang={lang} />
+              <span className="token-max">/ {mustCard(player.id).investigator!.sanity}</span>
+            </div>
+          </div>
         </div>
-        <div className="token-row">
-          <GameToken kind="damage" count={player.damage} lang={lang} />
-          <span className="token-max">/ {mustCard(player.id).investigator!.health}</span>
-          <GameToken kind="horror" count={player.horror} lang={lang} />
-          <span className="token-max">/ {mustCard(player.id).investigator!.sanity}</span>
-        </div>
-        <h3>{lang === "en" ? "Play area" : "场上槽位"}</h3>
-        <SlotBoard game={game} playerId={player.id} lang={lang} hot={!!drag} onPlay={(iid) => {
-          const play = actions.find((action) => action.command.type === "play" && action.command.cardIid === iid);
-          if (play) onCommand(play.command);
-        }} />
+        <LoadoutSummary
+          game={game}
+          playerId={player.id}
+          lang={lang}
+          onOpen={() => setGear(true)}
+          onPlay={(iid) => {
+            const play = actions.find((action) => action.command.type === "play" && action.command.cardIid === iid);
+            if (play) onCommand(play.command);
+          }}
+        />
         <h3>{lang === "en" ? "Threat" : "威胁"}</h3>
         <div className="threat-row">
           {player.threat.map((iid) => <MiniCard key={iid} inst={game.cards[iid]!} lang={lang} />)}
@@ -533,6 +557,20 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
           >{lang === "en" ? "End turn" : "结束回合"}</button>
         </div>
       </section>
+      {gear && !game.resolution && (
+        <EquipmentScreen
+          game={game}
+          investigatorId={player.id}
+          lang={lang}
+          actions={actions}
+          onPlay={(iid) => {
+            const play = actions.find((action) => action.command.type === "play" && action.command.cardIid === iid);
+            if (play) onCommand(play.command);
+          }}
+          onCommand={(action) => onCommand(action.command)}
+          onClose={() => setGear(false)}
+        />
+      )}
       {game.resolution && <EndScreen game={game} lang={lang} onTitle={onContinue} onRestart={onRestart} />}
       {story && <StoryReader id={story} lang={lang} show={show} onClose={() => setStory(null)} />}
       {((game.skillTest && game.skillTest.step !== "commit") || game.pending || game.soak) && !game.resolution && (
@@ -617,64 +655,6 @@ function HouseLinks({ game }: { game: GameState }) {
         return <line key={`${a}-${b}`} x1={x1} y1={y1} x2={x2} y2={y2} />;
       })}
     </svg>
-  );
-}
-
-const PLAY_SLOTS: { id: Slot; en: string; zh: string }[] = [
-  { id: "hand", en: "Hand", zh: "手部" },
-  { id: "arcane", en: "Arcane", zh: "法术" },
-  { id: "accessory", en: "Accessory", zh: "饰品" },
-  { id: "body", en: "Body", zh: "身体" },
-  { id: "ally", en: "Ally", zh: "盟友" },
-  { id: "tarot", en: "Tarot", zh: "塔罗" },
-];
-
-function SlotBoard({ game, playerId, lang, hot, onPlay }: { game: GameState; playerId: string; lang: LangMode; hot?: boolean; onPlay: (iid: string) => void }) {
-  const player = game.investigators[playerId]!;
-  const tarot = player.play.some((iid) => cardDef(game.cards[iid]!).slots.includes("tarot")) || player.hand.some((iid) => cardDef(game.cards[iid]!).slots.includes("tarot")) || slotLimit(game, playerId, "tarot") > 0;
-  const rows = PLAY_SLOTS.filter((row) => row.id !== "tarot" || tarot);
-  const loose = player.play.filter((iid) => cardDef(game.cards[iid]!).slots.length === 0);
-  function accept(event: DragEvent, slot?: Slot) {
-    event.preventDefault();
-    if (!slot) return;
-  }
-  return (
-    <div
-      className={`slot-board ${hot ? "armed" : ""}`}
-      onDragOver={(event) => accept(event)}
-      onDrop={(event) => { event.preventDefault(); const iid = event.dataTransfer.getData("text/card"); if (iid) onPlay(iid); }}
-    >
-      {rows.map((row) => {
-        const limit = slotLimit(game, playerId, row.id);
-        const cards = player.play.filter((iid) => cardDef(game.cards[iid]!).slots.includes(row.id));
-        const used = slotsUsed(game, playerId, row.id);
-        const empties = Math.max(0, limit - used);
-        return (
-          <div
-            key={row.id}
-            className="slot-row"
-            onDragOver={(event) => { event.stopPropagation(); accept(event, row.id); }}
-            onDrop={(event) => { event.preventDefault(); event.stopPropagation(); const iid = event.dataTransfer.getData("text/card"); if (iid && cardDef(game.cards[iid]!).slots.includes(row.id)) onPlay(iid); }}
-          >
-            <span className="slot-label">{lang === "en" ? row.en : row.zh}</span>
-            <div className="slot-boxes">
-              {cards.map((iid) => {
-                const def = cardDef(game.cards[iid]!);
-                const span = row.id === "hand" ? def.hands ?? 1 : 1;
-                return <MiniCard key={iid} inst={game.cards[iid]!} lang={lang} span={span} />;
-              })}
-              {Array.from({ length: empties }, (_, index) => <span key={index} className="slot-empty">{lang === "en" ? "Empty" : "空"}</span>)}
-            </div>
-          </div>
-        );
-      })}
-      {loose.length > 0 && (
-        <div className="slot-row">
-          <span className="slot-label">{lang === "en" ? "No slot" : "无槽位"}</span>
-          <div className="slot-boxes">{loose.map((iid) => <MiniCard key={iid} inst={game.cards[iid]!} lang={lang} />)}</div>
-        </div>
-      )}
-    </div>
   );
 }
 

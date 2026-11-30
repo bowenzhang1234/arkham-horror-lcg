@@ -1,4 +1,4 @@
-import type { CardDef, CardInst, GameState, InvState, Skill, SkillTestState, Slot } from "./model.ts";
+import type { CardDef, CardInst, GameState, InvState, L10n, Skill, SkillTestState, Slot } from "./model.ts";
 import { getScenario, mustCard } from "./registry.ts";
 
 export function cardDef(instOrId: CardInst | string): CardDef {
@@ -36,6 +36,89 @@ export function ghoulsAt(state: GameState, locationId: string): number {
 export function traitCount(state: GameState, investigatorId: string, trait: string): number {
   const player = inv(state, investigatorId);
   return player.play.filter((iid) => cardDef(state.cards[iid]!).traits.includes(trait)).length;
+}
+
+export interface BonusLine {
+  label: L10n;
+  amount: number;
+  /** Standing bonuses change the printed stat. The others apply only in the named window. */
+  when: "always" | "investigate" | "fight" | "temp";
+}
+
+export function skillBreakdown(state: GameState, investigatorId: string, skill: Skill): { printed: number; total: number; lines: BonusLine[] } {
+  const player = inv(state, investigatorId);
+  const stats = cardDef(player.id).investigator!;
+  const printed = stats.skills[skill];
+  const lines: BonusLine[] = [];
+  let running = printed;
+  if (player.mindOverMatter && (skill === "combat" || skill === "agility")) {
+    running = stats.skills.intellect;
+    lines.push({ label: { en: "Mind over Matter", zh: "心胜于物" }, amount: running - printed, when: "always" });
+  }
+  const blank = player.play.some((iid) => cardDef(state.cards[iid]!).constants?.some((mod) => mod.blankInvestigator))
+    || player.engaged.some((iid) => {
+      const enemy = state.cards[iid];
+      return enemy && cardDef(enemy).constants?.some((mod) => mod.blankInvestigator);
+    });
+  if (!blank) {
+    for (const iid of player.play) {
+      const def = cardDef(state.cards[iid]!);
+      for (const mod of def.constants ?? []) {
+        if (mod.amount === undefined || mod.skill === undefined) continue;
+        if (mod.skill !== skill && mod.skill !== "all") continue;
+        lines.push({ label: def.name, amount: mod.amount, when: mod.whileInvestigating ? "investigate" : "always" });
+        if (!mod.whileInvestigating) running += mod.amount;
+      }
+      for (const ability of def.abilities) {
+        const bonus = ability.fight?.skillBonus;
+        if (bonus && (ability.fight?.skill ?? "combat") === skill) {
+          lines.push({ label: def.name, amount: bonus, when: "fight" });
+        }
+      }
+    }
+  }
+  for (const mod of player.mods) {
+    if (mod.skill !== skill && mod.skill !== "all") continue;
+    lines.push({ label: modSource(state, mod.id), amount: mod.amount, when: "temp" });
+    running += mod.amount;
+  }
+  return { printed, total: running, lines };
+}
+
+function modSource(state: GameState, id: string): L10n {
+  for (const card of Object.values(state.cards)) {
+    const def = cardDef(card);
+    if (def.abilities.some((ability) => ability.id === id) || def.id === id) return def.name;
+  }
+  return { en: "Modifier", zh: "修正" };
+}
+
+export function soakPool(state: GameState, investigatorId: string): { damage: number; horror: number } {
+  const player = inv(state, investigatorId);
+  let damage = 0;
+  let horror = 0;
+  for (const iid of player.play) {
+    const card = state.cards[iid]!;
+    const def = cardDef(card);
+    if (def.health) damage += Math.max(0, def.health - (card.tokens.damage ?? 0));
+    if (def.sanity) horror += Math.max(0, def.sanity - (card.tokens.horror ?? 0));
+  }
+  return { damage, horror };
+}
+
+export function usesLeft(state: GameState, investigatorId: string): { type: string; remaining: number; max: number }[] {
+  const player = inv(state, investigatorId);
+  const totals = new Map<string, { remaining: number; max: number }>();
+  for (const iid of player.play) {
+    const card = state.cards[iid]!;
+    const uses = cardDef(card).uses;
+    if (!uses) continue;
+    const current = totals.get(uses.type) ?? { remaining: 0, max: 0 };
+    current.remaining += card.tokens[uses.type] ?? 0;
+    current.max += uses.amount;
+    totals.set(uses.type, current);
+  }
+  return [...totals.entries()].map(([type, value]) => ({ type, ...value }));
 }
 
 export function skillValue(state: GameState, investigatorId: string, skill: Skill, test?: SkillTestState): number {
