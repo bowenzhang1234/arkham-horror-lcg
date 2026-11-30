@@ -131,7 +131,7 @@ export function SanityGlyph() {
 
 export function ElderGlyph() {
   const theme = useIconTheme();
-  if (theme !== "default") return <ThemeIcon name="elderSign" />;
+  if (theme !== "default") return <ThemeIcon name="elderSign" density="small" />;
   return (
     <svg viewBox="0 0 16 16" aria-hidden="true">
       <circle cx="8" cy="8" r="5.2" fill="none" stroke="currentColor" strokeWidth="1.4" />

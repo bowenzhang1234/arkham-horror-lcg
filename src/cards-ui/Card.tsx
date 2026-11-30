@@ -178,8 +178,8 @@ function Rules({ card, lang }: { card: CardView; lang: CardLang }) {
       <FitText text={[card.rules, card.flavor ? `“${card.flavor}”` : ""].filter(Boolean).join(" ")} lang={lang} />
       {card.elder && (
         <p className="ark-elder">
-          <span className="ark-mark" title={elderName} aria-label={elderName}><ElderGlyph /></span>
-          <span>{card.elder}</span>
+          <strong className="ark-key" title={elderName} aria-label={elderName}><ElderGlyph /></strong>
+          {card.elder}
         </p>
       )}
     </div>
