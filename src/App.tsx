@@ -16,6 +16,7 @@ import { GameToken } from "./ui/tokens.tsx";
 import { LocationScene } from "./ui/scene.tsx";
 import { EndScreen } from "./ui/end.tsx";
 import { EquipmentScreen, LoadoutSummary } from "./ui/equipment.tsx";
+import { GameCard } from "./ui/gamecard.tsx";
 
 const SAVE_KEY = "notz-save-v1";
 const LANG_KEY = "notz-lang";
@@ -225,7 +226,7 @@ function Home({ lang, show, canResume, onNew, onResume, onLibrary }: { lang: Lan
   return (
     <main className="home">
       <section className="hero">
-        <CardImage code="01104" alt="The Gathering" className="hero-art" />
+        <GameCard defId="01104" lang={lang} />
         <div>
           <div className="kicker">{lang === "en" ? "Arkham, 1925" : "阿卡姆，1925"}</div>
           <h2>{lang === "en" ? "The door is gone." : "门消失了。"}</h2>
@@ -300,7 +301,7 @@ function Setup({ lang, library, onLibrary, slots, onSlots, onCancel, onStart }: 
             const stats = card.investigator!;
             return (
               <button key={id} className="pick" aria-pressed={who === id} onClick={() => { setWho(id); setIssues([]); }}>
-                <CardImage code={id} alt={lang === "en" ? card.name.en : card.name.zh} className={lang === "zh" ? "pick-art crop" : "pick-art"} />
+                <img className="pick-art" src={`/illustrations/${id}.jpg`} alt="" />
                 <strong>{lang === "en" ? card.name.en : card.name.zh}</strong>
                 <div className="statline">
                   <span>{stats.skills.willpower}</span>
@@ -372,6 +373,8 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
   const [showMap, setShowMap] = useState(false);
   const [story, setStory] = useState<string | null>(null);
   const [gear, setGear] = useState(false);
+  const [heroFace, setHeroFace] = useState<"front" | "back" | null>(null);
+  const [choiceId, setChoiceId] = useState<string | null>(null);
   const resources = useRef(player.resources);
   useEffect(() => {
     if (player.resources < resources.current) {
@@ -411,6 +414,7 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [game.resolution]);
+  useEffect(() => { setChoiceId(null); }, [game.pending?.id]);
 
   function toggle(iid: string) {
     setPicked(picked.includes(iid) ? picked.filter((id) => id !== iid) : [...picked, iid]);
@@ -418,14 +422,11 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
 
   return (
     <main className={`table ${showMap ? "map-mode" : "scene-mode"} ${gear ? "gear-open" : ""}`}>
-      <LocationScene game={game} locationId={player.locationId} lang={lang} show={show} />
-      <button className="pile-icon deck-view" onClick={() => setPile("deck")} aria-label={lang === "en" ? "View deck" : "查看牌组"}>
-        <span className="pile-stack" />
-        <b>{playerDeckIds(game, player.id).length}</b>
-      </button>
       <section className="panel investigator-panel">
         <div className="inv-head">
-          <CardImage code={player.id} alt={lang === "en" ? mustCard(player.id).name.en : mustCard(player.id).name.zh} className="portrait crop" />
+          <button className="portrait-button" onClick={() => setHeroFace("front")} aria-label={lang === "en" ? "View investigator" : "查看调查员"}>
+            <img src={`/illustrations/${player.id}.jpg`} alt="" />
+          </button>
           <div>
             <h2>{lang === "en" ? mustCard(player.id).name.en : mustCard(player.id).name.zh}</h2>
             <div className="token-row">
@@ -457,26 +458,24 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
           {player.engaged.map((iid) => <MiniCard key={iid} inst={game.cards[iid]!} lang={lang} />)}
         </div>
       </section>
-      <section className="board">
-        <div className="panel" style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+      <section className="stage">
+        <div className="stage-bar panel">
           <div>
             <div className="kicker">{lang === "en" ? `Round ${game.round}` : `第 ${game.round} 轮`}</div>
             <h2>{show(game.scenarioName)}</h2>
           </div>
           <strong>{phase}</strong>
-          <button onClick={() => setShowMap((open) => !open)}>{showMap ? (lang === "en" ? "Close map" : "关闭地图") : (lang === "en" ? "Map" : "地图")}</button>
+          <button aria-pressed={showMap} onClick={() => setShowMap((open) => !open)}>{showMap ? (lang === "en" ? "Scene" : "场景") : (lang === "en" ? "Map" : "地图")}</button>
           <button onClick={() => setBagOpen(true)}>{lang === "en" ? "Chaos bag" : "混乱袋"}</button>
+          <button onClick={() => setPile("deck")}>{lang === "en" ? "Deck" : "牌组"} {playerDeckIds(game, player.id).length}</button>
         </div>
-        {!showMap && <MiniMap game={game} here={player.locationId} lang={lang} onOpen={() => setShowMap(true)} />}
-        <div className="map-wrap" hidden={!showMap}>
-          <HouseLinks game={game} />
-          <div className="map">
-            {game.layout.map((row, index) => (
-              <div className="map-row" key={index}>
-                {row.map((id) => id ? <LocationTile key={id} id={id} game={game} lang={lang} show={show} legal={actions.some((action) => action.command.locationId === id)} onZoom={setZoom} /> : <div key={`${index}-gap`} />)}
-              </div>
-            ))}
-          </div>
+        <div className="stage-view">
+          {!showMap && <LocationScene game={game} locationId={player.locationId} />}
+          {!showMap && <PlaceBar game={game} locationId={player.locationId} lang={lang} show={show} onOpenMap={() => setShowMap(true)} />}
+          {showMap && <MapBoard game={game} here={player.locationId} lang={lang} show={show} actions={actions} onMove={(id) => {
+            const move = actions.find((action) => action.command.type === "move" && action.command.locationId === id);
+            if (move) onCommand(move.command);
+          }} />}
         </div>
         <div className="hint">
           {engaged
@@ -486,14 +485,16 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
         <div className="action-bar" hidden={!!(game.skillTest && game.skillTest.step !== "commit") || !!game.pending || !!game.soak || !!game.resolution}>
           {actions.filter((action) => action.group !== "card" && action.command.type !== "endTurn").map((action) => (
             <button key={commandKey(action)} className={["investigate", "fight", "evade", "move", "advanceAct"].includes(action.command.type) ? "hot" : ""} onClick={() => onCommand(action.command.type === "mulligan" || action.command.type === "commit" ? { ...action.command, ids: picked } : action.command)}>
-              {show(action.label)}
+              {action.command.type === "mulligan" || action.command.type === "commit"
+                ? (lang === "en" ? `Confirm (${picked.length})` : `确认 (${picked.length})`)
+                : show(action.label)}
             </button>
           ))}
         </div>
       </section>
       <aside className="side">
-        <StoryCard id={game.agenda[game.agendaIndex] ?? "01105"} kicker={lang === "en" ? "Agenda" : "密谋"} show={show} extra={<GameToken kind="doom" count={game.doom} lang={lang} />} onOpen={setStory} />
-        <StoryCard id={game.act[game.actIndex] ?? "01108"} kicker={lang === "en" ? "Act" : "场景"} show={show} onOpen={setStory} />
+        <StoryCard id={game.agenda[game.agendaIndex] ?? "01105"} kicker={lang === "en" ? "Agenda" : "密谋"} lang={lang} extra={<GameToken kind="doom" count={game.doom} lang={lang} />} onOpen={setStory} />
+        <StoryCard id={game.act[game.actIndex] ?? "01108"} kicker={lang === "en" ? "Act" : "场景"} lang={lang} onOpen={setStory} />
         <div className="panel log">
           {[...game.log].slice(-12).reverse().map((entry) => (
             <div key={entry.id} className={entry.tone}>{lang === "en" ? entry.en : entry.zh}</div>
@@ -513,29 +514,33 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
           </div>
         </div>
         <div className="hand">
-          {player.hand.map((iid, index) => {
-            const mid = (player.hand.length - 1) / 2;
-            const angle = (index - mid) * 5;
+          {player.hand.map((iid) => {
             const playable = actions.some((action) => action.command.type === "play" && action.command.cardIid === iid);
+            const selected = picked.includes(iid);
+            const choosing = game.phase === "mulligan" || game.skillTest?.step === "commit";
             return (
-              <CardFace
+              <div
                 key={iid}
-                defId={game.cards[iid]!.defId}
-                lang={lang}
-                selected={picked.includes(iid)}
-                legal={actions.some((action) => action.command.cardIid === iid)}
-                dragId={playable ? iid : undefined}
-                fan={angle}
-                onDragBegin={(point) => setDrag({ iid, ...point })}
-                onZoom={setZoom}
+                className={`hand-card ${selected ? "is-selected" : ""} ${choosing && picked.length > 0 && !selected ? "is-dim" : ""}`}
+                draggable={playable}
+                onDragStart={(event) => {
+                  if (!playable) return;
+                  event.dataTransfer.setData("text/card", iid);
+                  event.dataTransfer.effectAllowed = "move";
+                  const box = event.currentTarget.getBoundingClientRect();
+                  setDrag({ iid, x: event.clientX, y: event.clientY, sx: box.left + box.width / 2, sy: box.top + 24 });
+                }}
                 onClick={() => {
-                  if (game.phase === "mulligan" || game.skillTest?.step === "commit") toggle(iid);
-                  else {
+                  if (choosing) toggle(iid);
+                  else if (playable) {
                     const play = actions.find((action) => action.command.type === "play" && action.command.cardIid === iid);
                     if (play) onCommand(play.command);
                   }
                 }}
-              />
+              >
+                {selected && <span className="check">✓</span>}
+                <GameCard defId={game.cards[iid]!.defId} lang={lang} />
+              </div>
             );
           })}
         </div>
@@ -573,6 +578,18 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
       )}
       {game.resolution && <EndScreen game={game} lang={lang} onTitle={onContinue} onRestart={onRestart} />}
       {story && <StoryReader id={story} lang={lang} show={show} onClose={() => setStory(null)} />}
+      {heroFace && (
+        <div className="overlay" onClick={() => setHeroFace(null)}>
+          <div className="hero-sheet" onClick={(event) => event.stopPropagation()}>
+            <div className="row">
+              <button aria-pressed={heroFace === "front"} onClick={() => setHeroFace("front")}>{lang === "en" ? "Front" : "正面"}</button>
+              <button aria-pressed={heroFace === "back"} onClick={() => setHeroFace("back")}>{lang === "en" ? "Back" : "背面"}</button>
+            </div>
+            <GameCard defId={player.id} lang={lang} face={heroFace} />
+            <button className="primary" onClick={() => setHeroFace(null)}>{lang === "en" ? "Return" : "返回"}</button>
+          </div>
+        </div>
+      )}
       {((game.skillTest && game.skillTest.step !== "commit") || game.pending || game.soak) && !game.resolution && (
         <div className="overlay">
           <div className="modal">
@@ -596,10 +613,22 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
               <>
                 <h2>{game.pending ? show(game.pending.prompt) : (lang === "en" ? "Assign the hit" : "分配这次伤害")}</h2>
                 <div className="choices">
-                  {actions.map((action) => (
+                  {actions.filter((action) => action.command.type !== "choose").map((action) => (
                     <button key={commandKey(action)} onClick={() => onCommand(action.command)}>{show(action.label)}</button>
                   ))}
+                  {actions.filter((action) => action.command.type === "choose").map((action) => (
+                    <button key={commandKey(action)} aria-pressed={choiceId === action.command.optionId} className={choiceId && choiceId !== action.command.optionId ? "is-dim" : ""} onClick={() => setChoiceId(action.command.optionId ?? null)}>
+                      {choiceId === action.command.optionId && <span className="check">✓</span>}
+                      {show(action.label)}
+                    </button>
+                  ))}
                 </div>
+                {actions.some((action) => action.command.type === "choose") && (
+                  <button className="primary" disabled={!choiceId} onClick={() => {
+                    const chosen = actions.find((action) => action.command.type === "choose" && action.command.optionId === choiceId);
+                    if (chosen) onCommand(chosen.command);
+                  }}>{lang === "en" ? `Confirm (${choiceId ? 1 : 0})` : `确认 (${choiceId ? 1 : 0})`}</button>
+                )}
               </>
             )}
           </div>
@@ -618,16 +647,38 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
   );
 }
 
+function PlaceBar({ game, locationId, lang, show, onOpenMap }: { game: GameState; locationId: string; lang: LangMode; show: (t: L10n) => string; onOpenMap: () => void }) {
+  const place = game.locations[locationId];
+  const def = mustCard(locationId);
+  const enemies = Object.values(game.cards).filter((card) => card.locationId === locationId && cardDef(card).type === "enemy");
+  return (
+    <div className="place-bar panel">
+      <div>
+        <div className="kicker">{lang === "en" ? "Location" : "地点"}</div>
+        <strong>{show(def.name)}</strong>
+      </div>
+      <span>{lang === "en" ? "Shroud" : "迷雾"} {def.location?.shroud ?? "-"}</span>
+      <GameToken kind="clue" count={place?.clues ?? 0} lang={lang} />
+      <div className="enemy-row">
+        {enemies.map((enemy) => <span key={enemy.iid}>{show(cardDef(enemy).name)}</span>)}
+        {enemies.length === 0 && <span>{lang === "en" ? "No enemies" : "没有敌人"}</span>}
+      </div>
+      <MiniMap game={game} here={locationId} lang={lang} onOpen={onOpenMap} />
+    </div>
+  );
+}
+
 function MiniMap({ game, here, lang, onOpen }: { game: GameState; here: string; lang: LangMode; onOpen: () => void }) {
   return (
-    <button className="minimap" onClick={onOpen} aria-label={lang === "en" ? "Open the location map" : "打开地点地图"}>
+    <button className="minimap" onClick={onOpen} aria-label={lang === "en" ? "Open the map" : "打开地图"}>
       {game.layout.map((row, rowIndex) => (
         <span className="minimap-row" key={rowIndex}>
           {row.map((id, column) => {
+            const name = id ? (lang === "en" ? mustCard(id).name.en : mustCard(id).name.zh) : "";
             const place = id ? game.locations[id] : undefined;
             return (
               <span key={`${rowIndex}-${column}`} className={`minimap-cell ${id === here ? "here" : ""} ${place?.inPlay ? "in" : ""}`}>
-                {place?.inPlay ? place.clues : ""}
+                {name ? name.slice(0, 4) : ""}
               </span>
             );
           })}
@@ -637,71 +688,82 @@ function MiniMap({ game, here, lang, onOpen }: { game: GameState; here: string; 
   );
 }
 
-function HouseLinks({ game }: { game: GameState }) {
-  const pairs: [string, string][] = [["01112", "01113"], ["01112", "01114"], ["01112", "01111"], ["01112", "01115"]];
-  const spot: Record<string, [number, number]> = {
-    "01113": [50, 18],
-    "01111": [18, 50],
-    "01112": [50, 50],
-    "01115": [82, 50],
-    "01114": [50, 82],
-  };
+function MapBoard({ game, here, lang, show, actions, onMove }: {
+  game: GameState;
+  here: string;
+  lang: LangMode;
+  show: (t: L10n) => string;
+  actions: LegalAction[];
+  onMove: (id: string) => void;
+}) {
+  const links = mapLinks(game);
   return (
-    <svg className="links" viewBox="0 0 100 100" preserveAspectRatio="none">
-      {pairs.map(([a, b]) => {
-        if (!game.locations[a]?.inPlay || !game.locations[b]?.inPlay) return null;
-        const [x1, y1] = spot[a]!;
-        const [x2, y2] = spot[b]!;
-        return <line key={`${a}-${b}`} x1={x1} y1={y1} x2={x2} y2={y2} />;
-      })}
-    </svg>
+    <div className="map-wrap">
+      <svg className="links" viewBox="0 0 100 100" preserveAspectRatio="none">
+        {links.map(([a, b]) => {
+          const from = layoutCell(game.layout, a);
+          const to = layoutCell(game.layout, b);
+          if (!from || !to) return null;
+          return <line key={`${a}-${b}`} x1={from.x} y1={from.y} x2={to.x} y2={to.y} />;
+        })}
+      </svg>
+      <div className="map">
+        {game.layout.map((row, index) => (
+          <div className="map-row" key={index}>
+            {row.map((id) => id ? <LocationTile key={id} id={id} game={game} lang={lang} show={show} legal={actions.some((action) => action.command.type === "move" && action.command.locationId === id)} here={id === here} onMove={() => onMove(id)} /> : <div key={`${index}-gap`} />)}
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
-function LocationTile({ id, game, lang, show, legal, onZoom }: { id: string; game: GameState; lang: LangMode; show: (t: L10n) => string; legal: boolean; onZoom?: (code: string | null) => void }) {
-  const place = game.locations[id];
-  const def = mustCard(id);
-  const here = Object.values(game.investigators).some((person) => person.locationId === id && !person.resigned);
-  if (!place?.inPlay) {
-    return (
-      <div className="location hidden">
-        <CardImage code={id} back alt="" className="tile-art" />
-        <div className="veil" />
-        <div className="tile-body">
-          <strong>{show(def.name)}</strong>
-          <div className="en">{lang === "en" ? "Not in play" : "尚未入场"}</div>
-        </div>
-      </div>
-    );
+function layoutCell(layout: string[][], id: string): { x: number; y: number } | null {
+  for (let row = 0; row < layout.length; row++) {
+    const column = layout[row]?.indexOf(id) ?? -1;
+    if (column >= 0) return { x: ((column + 0.5) / 3) * 100, y: ((row + 0.5) / layout.length) * 100 };
   }
+  return null;
+}
+
+function mapLinks(game: GameState): [string, string][] {
+  const ids = game.layout.flat().filter(Boolean);
+  const seen = new Set<string>();
+  const pairs: [string, string][] = [];
+  for (const id of ids) {
+    for (const next of mustCard(id).location?.connections ?? []) {
+      if (!ids.includes(next)) continue;
+      const key = [id, next].sort().join(":");
+      if (seen.has(key)) continue;
+      seen.add(key);
+      pairs.push([id, next]);
+    }
+  }
+  return pairs;
+}
+
+function LocationTile({ id, game, lang, show, legal, here, onMove }: {
+  id: string;
+  game: GameState;
+  lang: LangMode;
+  show: (t: L10n) => string;
+  legal: boolean;
+  here: boolean;
+  onMove: () => void;
+}) {
+  const place = game.locations[id];
   const enemies = Object.values(game.cards).filter((card) => card.locationId === id && cardDef(card).type === "enemy");
   return (
-    <article className={`location ${here ? "here" : ""} ${legal ? "legal" : ""} ${place.revealed ? "" : "unrevealed"}`} onMouseEnter={() => onZoom?.(id)} onMouseLeave={() => onZoom?.(null)} onClick={() => onZoom?.(id)}>
-      <CardImage code={id} back={!place.revealed} alt={show(def.name)} className="tile-art" />
-      <div className="tile-body">
-        <strong className="nameplate">{show(def.name)}</strong>
-        <div className="tokens">
-          {here && <span className="mini">{lang === "en" ? "You" : "你"}</span>}
-          {enemies.map((enemy) => {
-            const enemyDef = cardDef(enemy);
-            return (
-              <span className="enemy-chip" key={enemy.iid}>
-                <CardImage code={enemy.defId} alt="" />
-                <span>
-                  {show(enemyDef.name)}
-                  <br />
-                  {enemyDef.enemy?.fight ?? "-"} / {(enemy.tokens.damage ?? 0)}/{enemyDef.enemy?.health ?? "-"} / {enemyDef.enemy?.evade ?? "-"}
-                </span>
-              </span>
-            );
-          })}
-        </div>
-        <div className="meta">
-          <span className="pill">{lang === "en" ? "Shroud" : "迷雾"} {def.location?.shroud ?? "-"}</span>
-          <GameToken kind="clue" count={place.clues} lang={lang} />
-        </div>
-      </div>
-      </article>
+    <button className={`location-card ${here ? "is-selected" : legal ? "legal" : "is-dim"}`} aria-pressed={here} disabled={!legal && !here} onClick={() => { if (legal) onMove(); }}>
+      {here && <span className="check">✓</span>}
+      <GameCard defId={id} lang={lang} />
+      <span className="loc-note">
+        {!place?.inPlay && (lang === "en" ? "Not in play" : "尚未入场")}
+        {place?.inPlay && !place.revealed && (lang === "en" ? "Unrevealed" : "未揭示")}
+        {place?.inPlay && <GameToken kind="clue" count={place.clues} lang={lang} />}
+        {enemies.map((enemy) => <em key={enemy.iid}>{show(cardDef(enemy).name)}</em>)}
+      </span>
+    </button>
   );
 }
 
@@ -780,9 +842,7 @@ function pipLabel(skill: string, lang: LangMode): string {
   return lang === "en" ? pair[0] : pair[1];
 }
 
-function StoryCard({ id, kicker, show, extra, onOpen }: { id: string; kicker: string; show: (t: L10n) => string; extra?: ReactNode; onOpen: (id: string) => void }) {
-  const def = mustCard(id);
-  const name = show(def.name);
+function StoryCard({ id, kicker, extra, onOpen, lang }: { id: string; kicker: string; extra?: ReactNode; onOpen: (id: string) => void; lang: LangMode }) {
   return (
     <div
       className={`panel ${kicker === "Act" || kicker === "场景" ? "act" : "agenda"}`}
@@ -791,13 +851,8 @@ function StoryCard({ id, kicker, show, extra, onOpen }: { id: string; kicker: st
       onClick={() => onOpen(id)}
       onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onOpen(id); } }}
     >
-      <CardImage code={id} alt={name} className="story-thumb" />
-      <div className="story-copy">
-        <div className="kicker">{kicker}</div>
-        <strong>{name}</strong>
-        {extra}
-        <p>{show(def.text)}</p>
-      </div>
+      <div className="kicker">{kicker} {extra}</div>
+      <GameCard defId={id} lang={lang} />
     </div>
   );
 }
@@ -810,7 +865,7 @@ function StoryReader({ id, lang, show, onClose }: { id: string; lang: LangMode; 
   return (
     <div className="overlay" onClick={onClose}>
       <div className="story-sheet" onClick={(event) => event.stopPropagation()}>
-        <CardImage code={id} alt={name} className={zh ? "story-art" : "story-full"} />
+        <GameCard defId={id} lang={lang} />
         <div className="story-read">
           <div className="kicker">{kind}</div>
           <h2>{name}</h2>

@@ -151,7 +151,7 @@ export function DeckPicker({ lang, investigatorId, library, onLibrary, onSlots }
       <div className="pile-grid compact">
         {draft.map((line) => (
           <button key={line.id} className="pile-card mini" onClick={() => change(line.id, -1)} disabled={selected === "starter"}>
-            <CardImage code={line.id} alt="" />
+            <img src={`/illustrations/${line.id}.jpg`} alt="" />
             <strong>{zh ? mustCard(line.id).name.zh : mustCard(line.id).name.en} ×{line.count}</strong>
           </button>
         ))}

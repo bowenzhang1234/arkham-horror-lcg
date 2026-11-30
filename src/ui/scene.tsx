@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import type { GameState, LangMode, L10n } from "../engine/model.ts";
-import { cardDef } from "../engine/query.ts";
-import { mustCard } from "../engine/registry.ts";
+import type { GameState } from "../engine/model.ts";
 import { CardImage } from "./art.tsx";
-import { GameToken } from "./tokens.tsx";
 
 function ScenePlate({ code, back, className }: { code: string; back: boolean; className: string }) {
   const [failed, setFailed] = useState(false);
@@ -22,13 +19,9 @@ export function layoutPos(layout: string[][], id: string): { c: number; r: numbe
 export function LocationScene({
   game,
   locationId,
-  lang,
-  show,
 }: {
   game: GameState;
   locationId: string;
-  lang: LangMode;
-  show: (text: L10n) => string;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const shown = useRef(locationId);
@@ -37,9 +30,6 @@ export function LocationScene({
   const [shift, setShift] = useState({ x: 0, y: 0 });
   const place = game.locations[picture];
   const revealed = place?.revealed !== false;
-  const def = mustCard(picture);
-  const enemies = Object.values(game.cards).filter((card) => card.locationId === locationId && cardDef(card).type === "enemy");
-
   useEffect(() => {
     if (locationId === shown.current) return;
     const from = layoutPos(game.layout, shown.current);
@@ -90,21 +80,6 @@ export function LocationScene({
       <ScenePlate code={picture} back={!revealed} className="scene-mid" />
       <div className="scene-vignette" />
       <div className="scene-flicker" />
-      <div className="scene-caption">
-        <strong>{show(def.name)}</strong>
-        {place?.inPlay && <GameToken kind="clue" count={place.clues} lang={lang} />}
-      </div>
-      <div className="scene-enemies">
-        {enemies.map((enemy) => {
-          const enemyDef = cardDef(enemy);
-          return (
-            <figure key={enemy.iid} className="scene-enemy">
-              <CardImage code={enemy.defId} alt="" />
-              <figcaption>{show(enemyDef.name)}</figcaption>
-            </figure>
-          );
-        })}
-      </div>
     </div>
   );
 }

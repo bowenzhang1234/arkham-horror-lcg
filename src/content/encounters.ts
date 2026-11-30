@@ -144,4 +144,13 @@ export function registerEncounterCards(): void {
       act("01115", "parley", "parleyLita", tx("Parley intellect (4): ask Lita to join", "交涉，智力（4）：请丽塔同行")),
     ],
   }));
+  registerCard(card({
+    id: "01104",
+    type: "scenario",
+    faction: mythos,
+    text: tx(
+      "Night of the Zealot begins in your study. The door is gone, something digs under the floor, and a chant rises from the parlor.",
+      "狂热之夜从你的书房开始。门消失了，地板下有东西在挖，客厅方向传来咏唱。",
+    ),
+  }));
 }

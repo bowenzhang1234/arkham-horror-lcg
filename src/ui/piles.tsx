@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { CardInst, GameState, LangMode } from "../engine/model.ts";
 import { cardDef } from "../engine/query.ts";
-import { CardImage } from "./art.tsx";
-import { traitLine } from "./copy.ts";
+import { GameCard } from "./gamecard.tsx";
 
 export type PileKind = "draw" | "discard" | "deck" | "encounterDiscard";
 export type SortKey = "type" | "cost" | "class" | "name";
@@ -90,19 +89,7 @@ export function PileViewer({
           {ids.map((iid) => {
             const card = game.cards[iid];
             if (!card) return null;
-            const def = cardDef(card);
-            const name = zh ? def.name.zh : def.name.en;
-            return (
-              <article key={iid} className={`sts-card ${def.faction}`}>
-                <CardImage code={def.id} alt={name} />
-                <div className="sts-card-body">
-                  {def.cost !== undefined && <b className="sts-cost">{def.cost}</b>}
-                  <strong>{name}</strong>
-                  <em>{traitLine(def.traits, lang)}</em>
-                  <p>{zh ? def.text.zh : def.text.en}</p>
-                </div>
-              </article>
-            );
+            return <GameCard key={iid} defId={card.defId} lang={lang} />;
           })}
         </div>
         {ids.length === 0 && <p className="sts-empty">{zh ? "这里没有牌。" : "Nothing in this pile."}</p>}

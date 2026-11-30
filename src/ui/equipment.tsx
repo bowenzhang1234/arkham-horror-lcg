@@ -2,9 +2,7 @@ import { useEffect } from "react";
 import type { LegalAction } from "../engine/play.ts";
 import type { CardInst, GameState, LangMode, Slot } from "../engine/model.ts";
 import { cardDef, skillBreakdown, slotLimit, slotsUsed, soakPool, usesLeft, type BonusLine } from "../engine/query.ts";
-import { CardImage } from "./art.tsx";
-import { traitLine } from "./copy.ts";
-import { GameToken } from "./tokens.tsx";
+import { GameCard } from "./gamecard.tsx";
 
 const SKILLS = ["willpower", "intellect", "combat", "agility"] as const;
 
@@ -207,33 +205,28 @@ function EquipCard({
 }) {
   const zh = lang === "zh";
   const def = cardDef(inst);
-  const name = zh ? def.name.zh : def.name.en;
   const uses = def.uses ? inst.tokens[def.uses.type] ?? 0 : undefined;
   return (
-    <article className={`equip-card ${def.faction} ${inst.exhausted ? "exhausted" : ""} ${wide ? "wide" : ""}`}>
-      <CardImage code={def.id} alt={name} />
-      <div>
-        <strong>{name}</strong>
-        <em>{traitLine(def.traits, lang)}</em>
-        {inst.exhausted && <b className="stamp">{zh ? "已横置" : "Exhausted"}</b>}
-        {uses !== undefined && def.uses && <p>{useName(def.uses.type, lang)} {uses}/{def.uses.amount}</p>}
-        {(def.health !== undefined || def.sanity !== undefined) && (
-          <p className="equip-tokens">
-            {def.health !== undefined && <><GameToken kind="damage" count={inst.tokens.damage ?? 0} lang={lang} /><span>/ {def.health}</span></>}
-            {def.sanity !== undefined && <><GameToken kind="horror" count={inst.tokens.horror ?? 0} lang={lang} /><span>/ {def.sanity}</span></>}
-          </p>
-        )}
-        <div className="equip-actions">
-          {def.abilities.map((ability, index) => {
-            if (ability.kind !== "action" && ability.kind !== "fast") return null;
-            const legal = actions.find((action) => action.command.type === "activate" && action.command.cardIid === inst.iid && action.command.abilityIndex === index);
-            return (
-              <button key={ability.id} disabled={!legal} onClick={() => legal && onCommand(legal)}>
-                {zh ? ability.label.zh : ability.label.en}
-              </button>
-            );
-          })}
-        </div>
+    <article className={`equip-card ${wide ? "wide" : ""}`}>
+      <GameCard
+        defId={def.id}
+        lang={lang}
+        exhausted={inst.exhausted}
+        damage={inst.tokens.damage ?? 0}
+        horror={inst.tokens.horror ?? 0}
+        usesLeft={uses}
+        usesMax={def.uses?.amount}
+      />
+      <div className="equip-actions">
+        {def.abilities.map((ability, index) => {
+          if (ability.kind !== "action" && ability.kind !== "fast") return null;
+          const legal = actions.find((action) => action.command.type === "activate" && action.command.cardIid === inst.iid && action.command.abilityIndex === index);
+          return (
+            <button key={ability.id} disabled={!legal} onClick={() => legal && onCommand(legal)}>
+              {zh ? ability.label.zh : ability.label.en}
+            </button>
+          );
+        })}
       </div>
     </article>
   );
