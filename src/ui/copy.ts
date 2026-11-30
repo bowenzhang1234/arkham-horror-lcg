@@ -1,0 +1,66 @@
+import type { L10n } from "../engine/model.ts";
+
+export const TRAIT_ZH: Record<string, string> = {
+  Agency: "特工",
+  Ally: "盟友",
+  "Ancient One": "古神",
+  Arkham: "阿卡姆",
+  Armor: "护甲",
+  Byakhee: "拜亚基",
+  Cave: "洞穴",
+  Central: "中心",
+  Charm: "守护",
+  Creature: "生物",
+  Criminal: "罪犯",
+  Cultist: "异教徒",
+  Curse: "诅咒",
+  "Dark Young": "黑山羊幼崽",
+  "Deep One": "深潜者",
+  Detective: "侦探",
+  Drifter: "漂泊者",
+  Elite: "精英",
+  Firearm: "枪械",
+  Fortune: "幸运",
+  Ghoul: "食尸鬼",
+  Hazard: "危险",
+  Hex: "巫术",
+  Humanoid: "类人",
+  Illicit: "违法",
+  Innate: "天性",
+  Insight: "洞察",
+  Item: "道具",
+  Madness: "疯狂",
+  Melee: "近战",
+  Miskatonic: "米斯卡塔尼克",
+  Monster: "怪物",
+  Nightgaunt: "夜魇",
+  Obstacle: "障碍",
+  Omen: "征兆",
+  Pact: "契约",
+  Police: "警察",
+  Practiced: "精通",
+  Relic: "遗物",
+  Science: "科学",
+  "Silver Twilight": "银暮秘社",
+  Sorcerer: "法师",
+  Spell: "法术",
+  Spirit: "勇气",
+  Supply: "供给",
+  Tactic: "策略",
+  Talent: "才能",
+  Task: "任务",
+  Terror: "恐怖",
+  Tome: "书籍",
+  Tool: "工具",
+  Weapon: "武器",
+  Woods: "树林",
+  Yithian: "伊斯",
+};
+
+export function traitLine(traits: string[], mode: "en" | "zh" | "both"): L10n {
+  const en = traits.join(" · ");
+  const zh = traits.map((trait) => TRAIT_ZH[trait] ?? trait).join(" · ");
+  if (mode === "en") return { en, zh: en };
+  if (mode === "zh") return { en: zh, zh };
+  return { en, zh };
+}

@@ -1,0 +1,582 @@
+import { useEffect, useMemo, useState } from "react";
+import { ROADMAP } from "./content/roadmap.ts";
+import { collection, newCampaign, parseDeckJson, upgradeCost, validateDeck, type SlotLine } from "./engine/deck.ts";
+import type { CampaignState, CardInst, Difficulty, GameState, L10n, LangMode } from "./engine/model.ts";
+import { apply, createGame, legalActions, type LegalAction } from "./engine/play.ts";
+import { applyResolution } from "./engine/progress.ts";
+import { cardDef } from "./engine/query.ts";
+import { allDecks, getCampaign, mustCard } from "./engine/registry.ts";
+import { tokenLabel } from "./engine/chaos.ts";
+import { traitLine } from "./ui/copy.ts";
+
+const SAVE_KEY = "notz-save-v1";
+const LANG_KEY = "notz-lang";
+
+type Screen = "home" | "setup" | "play" | "upgrade" | "roadmap";
+
+interface SaveBlob {
+  campaign: CampaignState;
+  game: GameState | null;
+}
+
+function loadLang(): LangMode {
+  const stored = localStorage.getItem(LANG_KEY);
+  return stored === "en" || stored === "zh" || stored === "both" ? stored : "both";
+}
+
+export default function App() {
+  const [lang, setLang] = useState<LangMode>(loadLang);
+  const [screen, setScreen] = useState<Screen>("home");
+  const [campaign, setCampaign] = useState<CampaignState | null>(null);
+  const [game, setGame] = useState<GameState | null>(null);
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const [picked, setPicked] = useState<string[]>([]);
+
+  useEffect(() => {
+    localStorage.setItem(LANG_KEY, lang);
+  }, [lang]);
+
+  useEffect(() => {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return;
+    try {
+      const blob = JSON.parse(raw) as SaveBlob;
+      setCampaign(blob.campaign);
+      setGame(blob.game);
+      if (blob.game && !blob.game.resolution) setScreen("play");
+    } catch {
+      localStorage.removeItem(SAVE_KEY);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!campaign) return;
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ campaign, game } satisfies SaveBlob));
+  }, [campaign, game]);
+
+  function show(text: L10n): string {
+    if (lang === "en") return text.en;
+    if (lang === "zh") return text.zh;
+    return text.zh;
+  }
+
+  return (
+    <div className="shell">
+      <header className="topbar">
+        <div className="brand">
+          <Sigil />
+          <div>
+            <h1>{lang === "en" ? "Night of the Zealot" : "狂热之夜"}</h1>
+            <p>{lang === "en" ? "A personal fan table for the Revised Core Set" : "修订版核心的个人粉丝牌桌"}</p>
+          </div>
+        </div>
+        <div className="lang">
+          {(["both", "zh", "en"] as const).map((mode) => (
+            <button key={mode} aria-pressed={lang === mode} onClick={() => setLang(mode)}>
+              {mode === "both" ? "中 / EN" : mode === "zh" ? "中文" : "English"}
+            </button>
+          ))}
+          {game && screen === "play" && (
+            <button onClick={() => setRulesOpen((open) => !open)}>{lang === "en" ? "Rules" : "规则提示"}</button>
+          )}
+        </div>
+      </header>
+      {screen === "home" && (
+        <Home
+          lang={lang}
+          show={show}
+          canResume={!!campaign}
+          onNew={() => setScreen("setup")}
+          onResume={() => setScreen(game && !game.resolution ? "play" : campaign ? "upgrade" : "home")}
+        />
+      )}
+      {screen === "setup" && (
+        <Setup
+          lang={lang}
+          show={show}
+          onCancel={() => setScreen("home")}
+          onStart={(next) => {
+            setCampaign(next);
+            setGame(createGame({
+              campaign: {
+                difficulty: next.difficulty,
+                investigatorId: next.investigatorId,
+                deck: next.deck,
+                physicalTrauma: next.physicalTrauma,
+                mentalTrauma: next.mentalTrauma,
+                extraTokens: next.extraTokens,
+              },
+              scenarioId: "the-gathering",
+              seed: Date.now() % 100000,
+            }));
+            setScreen("play");
+          }}
+        />
+      )}
+      {screen === "play" && game && (
+        <Table
+          lang={lang}
+          show={show}
+          game={game}
+          rulesOpen={rulesOpen}
+          picked={picked}
+          setPicked={setPicked}
+          onCommand={(command) => {
+            const next = apply(game, command);
+            setGame(next);
+            if (next.resolution && campaign) setCampaign(applyResolution(campaign, next));
+          }}
+          onContinue={() => setScreen(campaign?.status === "ongoing" ? "upgrade" : "roadmap")}
+        />
+      )}
+      {screen === "upgrade" && campaign && (
+        <Upgrade
+          lang={lang}
+          show={show}
+          campaign={campaign}
+          onSave={(next) => {
+            setCampaign(next);
+            const scenario = getCampaign("night-of-the-zealot").scenarios[next.scenarioIndex];
+            const road = ROADMAP.find((item) => item.id === scenario);
+            if (road?.status === "playable" && scenario) {
+              setGame(createGame({
+                campaign: {
+                  difficulty: next.difficulty,
+                  investigatorId: next.investigatorId,
+                  deck: next.deck,
+                  physicalTrauma: next.physicalTrauma,
+                  mentalTrauma: next.mentalTrauma,
+                  extraTokens: next.extraTokens,
+                },
+                scenarioId: scenario,
+                seed: Date.now() % 100000,
+              }));
+              setScreen("play");
+            } else setScreen("roadmap");
+          }}
+        />
+      )}
+      {screen === "roadmap" && campaign && <RoadmapView lang={lang} show={show} campaign={campaign} onHome={() => setScreen("home")} />}
+    </div>
+  );
+}
+
+function Home({ lang, show, canResume, onNew, onResume }: { lang: LangMode; show: (t: L10n) => string; canResume: boolean; onNew: () => void; onResume: () => void }) {
+  return (
+    <main className="home">
+      <section className="hero">
+        <div>
+          <div className="kicker">{lang === "en" ? "Arkham, 1925" : "阿卡姆，1925"}</div>
+          <h2>{lang === "en" ? "The door is gone." : "门消失了。"}</h2>
+          <p className="lede">
+            {lang === "both"
+              ? "你被关在自己的书房里。地板下有东西在挖，客厅方向传来咏唱。这是一局可存档的单人战役，从《聚集于此》打到结局。"
+              : show({ en: "You are locked in your own study. Something is digging under the floor, and a chant rises from the parlor. This is a saved single-investigator campaign, played from The Gathering through to a resolution.", zh: "你被关在自己的书房里。地板下有东西在挖，客厅方向传来咏唱。这是一局可存档的单人战役，从《聚集于此》打到结局。" })}
+          </p>
+          {lang === "both" && <p className="en">A saved solo campaign. Play The Gathering through to a resolution.</p>}
+          <div className="actions">
+            <button className="primary" onClick={onNew}>{lang === "en" ? "Begin the campaign" : "开始剧本"}</button>
+            {canResume && <button onClick={onResume}>{lang === "en" ? "Resume" : "继续"}</button>}
+          </div>
+        </div>
+        <aside className="plaque">
+          <h3>{lang === "en" ? "How a round goes" : "一轮如何进行"}</h3>
+          <ol>
+            <li>{show({ en: "Mythos: add doom, then draw an encounter. Skipped on round 1.", zh: "神话：放置毁灭，然后抽一张遭遇。第1轮跳过。" })}</li>
+            <li>{show({ en: "Investigation: three actions. Fight and evade do not provoke.", zh: "调查：三次行动。攻击和躲避不会引起借机攻击。" })}</li>
+            <li>{show({ en: "Enemy: hunters move, then ready enemies attack.", zh: "敌人：猎手移动，然后就绪的敌人攻击。" })}</li>
+            <li>{show({ en: "Upkeep: ready cards, draw 1, gain 1 resource.", zh: "维持：重置卡牌，抽1张，获得1资源。" })}</li>
+          </ol>
+        </aside>
+      </section>
+      <section className="grid-3">
+        {[
+          { zh: "混乱袋", en: "The bag is the Revised Core guide: two skulls, a cultist, a tablet, autofail, and the elder sign." },
+          { zh: "五位调查员", en: "Roland, Daisy, Skids, Agnes, and Wendy, with the printed starter decks." },
+          { zh: "双语卡牌", en: "Chinese above, English beneath. Switch the table to one language any time." },
+        ].map((item) => (
+          <article key={item.zh} className="plaque">
+            <h3>{lang === "en" ? item.en.split(".")[0] : item.zh}</h3>
+            <p>{lang === "zh" ? item.zh : item.en}</p>
+          </article>
+        ))}
+      </section>
+    </main>
+  );
+}
+
+function Setup({ lang, show, onCancel, onStart }: { lang: LangMode; show: (t: L10n) => string; onCancel: () => void; onStart: (c: CampaignState) => void }) {
+  const investigators = ["01001", "01002", "01003", "01004", "01005"];
+  const [who, setWho] = useState("01001");
+  const [difficulty, setDifficulty] = useState<Difficulty>("standard");
+  const decks = allDecks().filter((deck) => deck.investigatorId === who);
+  const [deckId, setDeckId] = useState(decks[0]?.id ?? "");
+  const [raw, setRaw] = useState("");
+  const [issues, setIssues] = useState<string[]>([]);
+  const chosen = decks.find((deck) => deck.id === deckId) ?? decks[0];
+
+  function begin(slots: SlotLine[]) {
+    const problems = validateDeck(who, slots);
+    if (problems.length) {
+      setIssues(problems.map((issue) => (lang === "en" ? issue.en : issue.zh)));
+      return;
+    }
+    onStart(newCampaign(who, difficulty, slots));
+  }
+
+  return (
+    <main className="setup">
+      <h2>{lang === "en" ? "Choose an investigator" : "选择调查员"}</h2>
+      <div className="investigators">
+        {investigators.map((id) => {
+          const card = mustCard(id);
+          const stats = card.investigator!;
+          return (
+            <button key={id} className="pick" aria-pressed={who === id} onClick={() => setWho(id)}>
+              <strong className="zh">{card.name.zh}</strong>
+              {lang !== "zh" && <div className="en">{card.name.en}</div>}
+              <div className="statline">
+                <span>{stats.skills.willpower}</span>
+                <span>{stats.skills.intellect}</span>
+                <span>{stats.skills.combat}</span>
+                <span>{stats.skills.agility}</span>
+                <span>{stats.health}/{stats.sanity}</span>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+      <div className="row">
+        {(["easy", "standard", "hard", "expert"] as const).map((level) => (
+          <button key={level} aria-pressed={difficulty === level} onClick={() => setDifficulty(level)}>
+            {level === "easy" ? (lang === "en" ? "Easy" : "简单") : level === "standard" ? (lang === "en" ? "Standard" : "标准") : level === "hard" ? (lang === "en" ? "Hard" : "困难") : lang === "en" ? "Expert" : "专家"}
+          </button>
+        ))}
+      </div>
+      <div className="row">
+        {decks.map((deck) => (
+          <button key={deck.id} aria-pressed={chosen?.id === deck.id} onClick={() => setDeckId(deck.id)}>{show(deck.name)}</button>
+        ))}
+      </div>
+      <p className="hint">{chosen ? show(chosen.note) : ""}</p>
+      <label>
+        {lang === "en" ? "Or paste a deck JSON (ArkhamDB slots or { investigator, cards })." : "或粘贴牌组 JSON（ArkhamDB slots，或 { investigator, cards }）。"}
+        <textarea value={raw} onChange={(event) => setRaw(event.target.value)} placeholder='{"investigator_code":"01001","slots":{"01016":1}}' />
+      </label>
+      {issues.length > 0 && <ul className="issues">{issues.map((issue) => <li key={issue}>{issue}</li>)}</ul>}
+      <div className="actions">
+        <button className="primary" onClick={() => begin(chosen?.cards ?? [])}>{lang === "en" ? "Sit down at the study" : "在书房坐下"}</button>
+        <button onClick={() => {
+          const parsed = parseDeckJson(raw);
+          if (parsed.error || !parsed.slots.length) {
+            setIssues([parsed.error ? (lang === "en" ? parsed.error.en : parsed.error.zh) : "Empty deck"]);
+            return;
+          }
+          begin(parsed.slots);
+        }}>{lang === "en" ? "Import and play" : "导入并开始"}</button>
+        <button className="ghost" onClick={onCancel}>{lang === "en" ? "Back" : "返回"}</button>
+      </div>
+    </main>
+  );
+}
+
+function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onContinue }: {
+  lang: LangMode;
+  show: (t: L10n) => string;
+  game: GameState;
+  rulesOpen: boolean;
+  picked: string[];
+  setPicked: (ids: string[]) => void;
+  onCommand: (command: { type: string; ids?: string[]; id?: string; locationId?: string; enemyIid?: string; cardIid?: string; abilityIndex?: number; optionId?: string; assetIid?: string | null }) => void;
+  onContinue: () => void;
+}) {
+  const player = game.investigators[game.activeId] ?? game.investigators[game.leadId]!;
+  const actions = legalActions(game);
+  const phase = phaseLabel(game.phase, lang);
+  const engaged = player.engaged.length > 0;
+
+  function toggle(iid: string) {
+    setPicked(picked.includes(iid) ? picked.filter((id) => id !== iid) : [...picked, iid]);
+  }
+
+  return (
+    <main className="table">
+      <section className="panel investigator-panel">
+        <h2 className="zh">{mustCard(player.id).name.zh}</h2>
+        {lang !== "zh" && <div className="en">{mustCard(player.id).name.en}</div>}
+        <div className="statline">
+          <span>{lang === "en" ? "Actions" : "行动"} {player.actions}</span>
+          <span>{lang === "en" ? "Resources" : "资源"} {player.resources}</span>
+          <span>{lang === "en" ? "Clues" : "线索"} {player.clues}</span>
+        </div>
+        <div className="bars">
+          <div className="bar health" title="damage"><span style={{ width: `${Math.min(100, (player.damage / mustCard(player.id).investigator!.health) * 100)}%` }} /></div>
+          <div className="bar sanity" title="horror"><span style={{ width: `${Math.min(100, (player.horror / mustCard(player.id).investigator!.sanity) * 100)}%` }} /></div>
+          <small>{player.damage}/{mustCard(player.id).investigator!.health} · {player.horror}/{mustCard(player.id).investigator!.sanity}</small>
+        </div>
+        <h3>{lang === "en" ? "In play" : "场上"}</h3>
+        <div className="play-row">
+          {player.play.map((iid) => <MiniCard key={iid} inst={game.cards[iid]!} lang={lang} />)}
+          {player.play.length === 0 && <p className="hint">{lang === "en" ? "Nothing played yet." : "还没有打出卡牌。"}</p>}
+        </div>
+        <h3>{lang === "en" ? "Threat" : "威胁"}</h3>
+        <div className="threat-row">
+          {player.threat.map((iid) => <MiniCard key={iid} inst={game.cards[iid]!} lang={lang} />)}
+          {player.engaged.map((iid) => <MiniCard key={iid} inst={game.cards[iid]!} lang={lang} />)}
+        </div>
+      </section>
+      <section className="board">
+        <div className="panel" style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+          <div>
+            <div className="kicker">{lang === "en" ? `Round ${game.round}` : `第 ${game.round} 轮`}</div>
+            <h2>{show(game.scenarioName)}</h2>
+          </div>
+          <strong>{phase}</strong>
+        </div>
+        <div className="map">
+          {game.layout.map((row, index) => (
+            <div className="map-row" key={index}>
+              {row.map((id) => id ? <LocationTile key={id} id={id} game={game} lang={lang} show={show} /> : <div key={`${index}-gap`} />)}
+            </div>
+          ))}
+        </div>
+        <div className="hint">
+          {engaged
+            ? show({ en: "An enemy is engaged. Fight or evade before you move, or it will strike.", zh: "有敌人与你交战。移动前先攻击或躲避，否则它会借机攻击。" })
+            : show({ en: "Investigate compares intellect with the location shroud. Clues on the act can be spent to advance.", zh: "调查用智力对抗地点迷雾。场景上的线索可以花费来推进。" })}
+        </div>
+        <div className="action-bar" hidden={!!(game.skillTest && game.skillTest.step !== "commit") || !!game.pending || !!game.soak || !!game.resolution}>
+          {actions.filter((action) => action.group !== "card").map((action) => (
+            <button key={commandKey(action)} onClick={() => onCommand(action.command.type === "mulligan" || action.command.type === "commit" ? { ...action.command, ids: picked } : action.command)}>
+              {show(action.label)}
+            </button>
+          ))}
+        </div>
+      </section>
+      <aside className="side">
+        <div className="panel agenda">
+          <div className="kicker">{lang === "en" ? "Agenda" : "密谋"}</div>
+          <strong>{show(mustCard(game.agenda[game.agendaIndex] ?? "01105").name)}</strong>
+          <div>{lang === "en" ? "Doom" : "毁灭"} {game.doom}/{mustCard(game.agenda[game.agendaIndex] ?? "01105").agendaDoom}</div>
+          <p>{show(mustCard(game.agenda[game.agendaIndex] ?? "01105").text)}</p>
+        </div>
+        <div className="panel act">
+          <div className="kicker">{lang === "en" ? "Act" : "场景"}</div>
+          <strong>{show(mustCard(game.act[game.actIndex] ?? "01108").name)}</strong>
+          <p>{show(mustCard(game.act[game.actIndex] ?? "01108").text)}</p>
+        </div>
+        <div className="panel log">
+          {[...game.log].slice(-12).reverse().map((entry) => (
+            <div key={entry.id} className={entry.tone}>{lang === "en" ? entry.en : entry.zh}{lang === "both" ? <span className="en"> {entry.en}</span> : null}</div>
+          ))}
+        </div>
+        {rulesOpen && <div className="panel hint">{show(game.rules)}</div>}
+      </aside>
+      <section className="panel hand-wrap">
+        <div className="kicker">{game.phase === "mulligan" ? (lang === "en" ? "Select cards to redraw" : "选择要重抽的牌") : (lang === "en" ? "Hand" : "手牌")}</div>
+        <div className="hand">
+          {player.hand.map((iid) => (
+            <CardFace
+              key={iid}
+              defId={game.cards[iid]!.defId}
+              lang={lang}
+              selected={picked.includes(iid)}
+              onClick={() => {
+                if (game.phase === "mulligan" || game.skillTest?.step === "commit") toggle(iid);
+                else {
+                  const play = actions.find((action) => action.command.type === "play" && action.command.cardIid === iid);
+                  if (play) onCommand(play.command);
+                }
+              }}
+            />
+          ))}
+        </div>
+      </section>
+      {((game.skillTest && game.skillTest.step !== "commit") || game.pending || game.soak || game.resolution) && (
+        <div className="overlay">
+          <div className="modal">
+            {game.resolution ? (
+              <>
+                <h2>{show(game.resolution.title)}</h2>
+                <p>{show(game.resolution.body)}</p>
+                <p>{lang === "en" ? `Experience ${game.resolution.xp}` : `经验 ${game.resolution.xp}`}</p>
+                <button className="primary" onClick={onContinue}>{lang === "en" ? "Record it in the log" : "记入剧本日志"}</button>
+              </>
+            ) : game.skillTest ? (
+              <>
+                <h2>{lang === "en" ? "Chaos bag" : "混乱袋"}</h2>
+                <p>
+                  {skillName(game.skillTest.skill, lang)} {game.skillTest.base >= 0 ? game.skillTest.base : ""} vs {game.skillTest.difficulty}
+                </p>
+                {game.skillTest.token && (
+                  <div className="token" key={game.skillTest.token.id}>
+                    {tokenLabel(game.skillTest.token, lang === "en" ? "en" : "zh")}
+                  </div>
+                )}
+                <div className="choices">
+                  {actions.map((action) => (
+                    <button key={commandKey(action)} className="primary" onClick={() => { onCommand(action.command.type === "commit" ? { ...action.command, ids: picked } : action.command); setPicked([]); }}>
+                      {show(action.label)}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <>
+                <h2>{game.pending ? show(game.pending.prompt) : (lang === "en" ? "Assign the hit" : "分配这次伤害")}</h2>
+                <div className="choices">
+                  {actions.map((action) => (
+                    <button key={commandKey(action)} onClick={() => onCommand(action.command)}>{show(action.label)}</button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}
+
+function LocationTile({ id, game, lang, show }: { id: string; game: GameState; lang: LangMode; show: (t: L10n) => string }) {
+  const place = game.locations[id];
+  const def = mustCard(id);
+  const here = Object.values(game.investigators).some((person) => person.locationId === id && !person.resigned);
+  if (!place?.inPlay) {
+    return (
+      <div className="location hidden">
+        <strong>{show(def.name)}</strong>
+        <div className="en">{lang === "en" ? "Not in play" : "尚未入场"}</div>
+      </div>
+    );
+  }
+  const enemies = Object.values(game.cards).filter((card) => card.locationId === id && cardDef(card).type === "enemy");
+  return (
+    <article className={`location ${here ? "here" : ""} ${place.revealed ? "" : "hidden"}`}>
+      <strong>{show(def.name)}</strong>
+      {lang === "both" && <div className="en">{def.name.en}</div>}
+      <div className="meta">
+        <span className="pill">{lang === "en" ? "Shroud" : "迷雾"} {def.location?.shroud ?? "-"}</span>
+        <span className="pill">{lang === "en" ? "Clues" : "线索"} {place.clues}</span>
+      </div>
+      <div className="tokens">
+        {here && <span className="mini">{lang === "en" ? "You" : "你"}</span>}
+        {enemies.map((enemy) => <span className="mini" key={enemy.iid}>{show(cardDef(enemy).name)} {enemy.tokens.damage ?? 0}/{cardDef(enemy).enemy?.health}</span>)}
+      </div>
+    </article>
+  );
+}
+
+function CardFace({ defId, lang, selected, onClick }: { defId: string; lang: LangMode; selected?: boolean; onClick?: () => void }) {
+  const def = mustCard(defId);
+  const traits = traitLine(def.traits, lang);
+  return (
+    <article className={`playing-card ${def.faction} ${selected ? "selected" : ""}`} onClick={onClick}>
+      {def.cost !== undefined && <div className="cost">{def.cost}</div>}
+      {(lang === "zh" || lang === "both") && <div className="zh">{def.name.zh}</div>}
+      {(lang === "en" || lang === "both") && <div className="en">{def.name.en}</div>}
+      <div className="traits">
+        <div>{lang === "en" ? traits.en : traits.zh}</div>
+        {lang === "both" && <div className="en">{traits.en}</div>}
+      </div>
+      <div className="body">
+        {(lang === "zh" || lang === "both") && <span className="zh">{def.text.zh}</span>}
+        {(lang === "en" || lang === "both") && <span className="en">{def.text.en}</span>}
+      </div>
+    </article>
+  );
+}
+
+function MiniCard({ inst, lang }: { inst: CardInst; lang: LangMode }) {
+  const def = cardDef(inst);
+  return <span className="mini">{lang === "en" ? def.name.en : def.name.zh}{inst.exhausted ? " …" : ""}</span>;
+}
+
+function Upgrade({ lang, show, campaign, onSave }: { lang: LangMode; show: (t: L10n) => string; campaign: CampaignState; onSave: (c: CampaignState) => void }) {
+  const [deck, setDeck] = useState<SlotLine[]>(campaign.deck);
+  const pool = useMemo(() => collection().filter((card) => card.level !== undefined || card.story), []);
+  const quote = upgradeCost(campaign.deck, deck, campaign.investigatorId);
+  function change(id: string, delta: number) {
+    const next = deck.map((line) => ({ ...line }));
+    const line = next.find((item) => item.id === id);
+    if (line) line.count = Math.max(0, line.count + delta);
+    else if (delta > 0) next.push({ id, count: delta });
+    setDeck(next.filter((item) => item.count > 0));
+  }
+  return (
+    <main className="setup">
+      <h2>{lang === "en" ? "Between scenarios" : "冒险之间"}</h2>
+      <p>{lang === "en" ? `Unspent experience ${campaign.unspentXp}. This purchase costs ${quote.cost}.` : `未花费经验 ${campaign.unspentXp}。此次购买花费 ${quote.cost}。`}</p>
+      <ul>
+        {campaign.log.map((entry) => <li key={entry.id}>{show(entry.label)}</li>)}
+      </ul>
+      {campaign.storyCards.map((id) => (
+        <button key={id} onClick={() => change(id, deck.some((line) => line.id === id) ? -1 : 1)}>
+          {deck.some((line) => line.id === id) ? (lang === "en" ? "Remove" : "移除") : (lang === "en" ? "Add" : "加入")} {show(mustCard(id).name)}
+        </button>
+      ))}
+      <div className="hand">
+        {pool.filter((card) => (card.level ?? 0) > 0 && card.faction !== "mythos").slice(0, 18).map((card) => (
+          <CardFace key={card.id} defId={card.id} lang={lang} onClick={() => change(card.id, 1)} />
+        ))}
+      </div>
+      {quote.issues.length > 0 && <ul className="issues">{quote.issues.map((issue) => <li key={issue.en}>{lang === "en" ? issue.en : issue.zh}</li>)}</ul>}
+      <button className="primary" disabled={quote.issues.length > 0 || quote.cost > campaign.unspentXp} onClick={() => onSave({ ...campaign, deck, unspentXp: campaign.unspentXp - quote.cost, spentXp: campaign.spentXp + quote.cost })}>
+        {lang === "en" ? "Spend experience and continue" : "花费经验并继续"}
+      </button>
+    </main>
+  );
+}
+
+function RoadmapView({ lang, show, campaign, onHome }: { lang: LangMode; show: (t: L10n) => string; campaign: CampaignState; onHome: () => void }) {
+  return (
+    <main className="setup">
+      <h2>{campaign.status === "won" ? (lang === "en" ? "The campaign is over" : "剧本结束") : lang === "en" ? "What is still on the table" : "牌桌上还剩什么"}</h2>
+      <p>{lang === "en" ? `Trauma ${campaign.physicalTrauma} physical / ${campaign.mentalTrauma} mental. Experience left: ${campaign.unspentXp}.` : `创伤：肉体 ${campaign.physicalTrauma} / 精神 ${campaign.mentalTrauma}。剩余经验 ${campaign.unspentXp}。`}</p>
+      {ROADMAP.map((scenario) => (
+        <article key={scenario.id} className="plaque">
+          <h3>{show(scenario.name)} · {scenario.status === "playable" ? (lang === "en" ? "playable" : "可玩") : (lang === "en" ? "structured, not finished" : "已搭好结构，尚未完成")}</h3>
+          <ul>{scenario.remaining.map((item) => <li key={item.en}>{show(item)}</li>)}</ul>
+        </article>
+      ))}
+      <button onClick={onHome}>{lang === "en" ? "Back to the title" : "回到标题"}</button>
+    </main>
+  );
+}
+
+function Sigil() {
+  return (
+    <svg className="sigil" viewBox="0 0 64 64" aria-hidden="true">
+      <circle cx="32" cy="32" r="22" fill="none" stroke="#e0c27a" strokeWidth="1.5" />
+      <circle cx="32" cy="32" r="6" fill="#9c3144" />
+      <path d="M32 8 v8 M32 48 v8 M8 32 h8 M48 32 h8" stroke="#e0c27a" strokeWidth="1.4" />
+    </svg>
+  );
+}
+
+function phaseLabel(phase: GameState["phase"], lang: LangMode): string {
+  const map: Record<GameState["phase"], L10n> = {
+    mulligan: { en: "Opening hand", zh: "起始手牌" },
+    mythos: { en: "Mythos", zh: "神话阶段" },
+    investigation: { en: "Investigation", zh: "调查阶段" },
+    enemy: { en: "Enemy", zh: "敌人阶段" },
+    upkeep: { en: "Upkeep", zh: "维持阶段" },
+    roundEnd: { en: "End of round", zh: "轮末" },
+    resolution: { en: "Resolution", zh: "结局" },
+  };
+  return lang === "en" ? map[phase].en : map[phase].zh;
+}
+
+function skillName(skill: "willpower" | "intellect" | "combat" | "agility", lang: LangMode): string {
+  const map = {
+    willpower: { en: "Willpower", zh: "意志" },
+    intellect: { en: "Intellect", zh: "智力" },
+    combat: { en: "Combat", zh: "战斗" },
+    agility: { en: "Agility", zh: "敏捷" },
+  };
+  return lang === "en" ? map[skill].en : map[skill].zh;
+}
+
+function commandKey(action: LegalAction): string {
+  return JSON.stringify(action.command);
+}
