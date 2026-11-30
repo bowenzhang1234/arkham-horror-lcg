@@ -1,6 +1,10 @@
 import type { CardSkill, CardToken } from "./types.ts";
+import { ThemeIcon, useIconTheme } from "./icons/theme.tsx";
+import type { IconId } from "./icons/themes.ts";
 
 export function SkillGlyph({ skill }: { skill: CardSkill["skill"] }) {
+  const theme = useIconTheme();
+  if (theme !== "default") return <ThemeIcon name={skill} />;
   if (skill === "willpower") {
     return (
       <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -37,6 +41,8 @@ export function SkillGlyph({ skill }: { skill: CardSkill["skill"] }) {
 }
 
 export function ActionGlyph({ kind }: { kind: "action" | "reaction" | "fast" | "revelation" | "forced" }) {
+  const theme = useIconTheme();
+  if (theme !== "default" && (kind === "action" || kind === "reaction" || kind === "fast")) return <ThemeIcon name={kind} />;
   if (kind === "action") {
     return <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5l7 4.5-7 4.5z" /></svg>;
   }
@@ -53,6 +59,8 @@ export function ActionGlyph({ kind }: { kind: "action" | "reaction" | "fast" | "
 }
 
 export function SlotGlyph({ slot }: { slot: string }) {
+  const theme = useIconTheme();
+  if (theme !== "default" && ["hand", "arcane", "accessory", "body", "ally", "tome"].includes(slot)) return <ThemeIcon name={slot as IconId} />;
   if (slot === "hand") {
     return (
       <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -101,6 +109,8 @@ export function SlotGlyph({ slot }: { slot: string }) {
 }
 
 export function HealthGlyph() {
+  const theme = useIconTheme();
+  if (theme !== "default") return <ThemeIcon name="health" />;
   return (
     <svg viewBox="0 0 16 16" aria-hidden="true">
       <path d="M8 13.2S2.6 9.4 2.6 6.1A2.6 2.6 0 0 1 8 5.2a2.6 2.6 0 0 1 5.4.9c0 3.3-5.4 7.1-5.4 7.1z" />
@@ -109,6 +119,8 @@ export function HealthGlyph() {
 }
 
 export function SanityGlyph() {
+  const theme = useIconTheme();
+  if (theme !== "default") return <ThemeIcon name="sanity" />;
   return (
     <svg viewBox="0 0 16 16" aria-hidden="true">
       <circle cx="8" cy="6.2" r="3.1" fill="none" stroke="currentColor" strokeWidth="1.5" />
@@ -118,6 +130,8 @@ export function SanityGlyph() {
 }
 
 export function ElderGlyph() {
+  const theme = useIconTheme();
+  if (theme !== "default") return <ThemeIcon name="elderSign" />;
   return (
     <svg viewBox="0 0 16 16" aria-hidden="true">
       <circle cx="8" cy="8" r="5.2" fill="none" stroke="currentColor" strokeWidth="1.4" />
@@ -127,6 +141,9 @@ export function ElderGlyph() {
 }
 
 export function UseGlyph({ kind }: { kind: string }) {
+  const theme = useIconTheme();
+  const useIcons: Record<string, IconId> = { ammo: "ammo", charge: "charge", secret: "secret", supply: "supply" };
+  if (theme !== "default" && useIcons[kind]) return <ThemeIcon name={useIcons[kind]} />;
   if (kind === "ammo") {
     return (
       <svg viewBox="0 0 16 16" aria-hidden="true">

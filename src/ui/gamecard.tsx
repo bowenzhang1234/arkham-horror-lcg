@@ -1,4 +1,4 @@
-import { Card, type CardSize, type CardToken } from "../cards-ui/index.ts";
+import { Card, type CardSize, type CardToken, type IconThemeName } from "../cards-ui/index.ts";
 import type { LangMode } from "../engine/model.ts";
 import { mustCard } from "../engine/registry.ts";
 import { toCardView } from "./cardView.ts";
@@ -12,6 +12,7 @@ export function GameCard({
   selected = false,
   unplayable = false,
   preview = false,
+  theme = "default",
   damage,
   horror,
   doom,
@@ -28,6 +29,7 @@ export function GameCard({
   selected?: boolean;
   unplayable?: boolean;
   preview?: boolean;
+  theme?: IconThemeName;
   damage?: number;
   horror?: number;
   doom?: number;
@@ -50,6 +52,7 @@ export function GameCard({
       lang={lang}
       size={size}
       preview={preview}
+      theme={theme}
       state={{ exhausted, selected, unplayable, tokens }}
     />
   );

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Card, type CardLang, type CardSize, type CardState } from "../cards-ui/index.ts";
 import { studioCards } from "./catalog.ts";
+import { IconCompare } from "./icons.tsx";
 import "./studio.css";
 
 const SIZES: CardSize[] = ["hand", "pile", "zoom", "map-mini"];
@@ -10,11 +11,12 @@ function readParams() {
   const params = new URLSearchParams(window.location.search);
   const lang: CardLang = params.get("lang") === "en" ? "en" : "zh";
   const size = SIZES.includes(params.get("size") as CardSize) ? params.get("size") as CardSize : "pile";
-  return { lang, size, card: params.get("card") };
+  return { lang, size, card: params.get("card"), view: params.get("view") };
 }
 
 function Studio() {
   const initial = readParams();
+  if (initial.view === "icons") return <IconCompare />;
   const [lang, setLang] = useState<CardLang>(initial.lang);
   const [size, setSize] = useState<CardSize>(initial.size);
   const [type, setType] = useState("all");
@@ -65,7 +67,10 @@ function Studio() {
           <p className="kicker">Card Studio</p>
           <h1>{lang === "zh" ? "卡牌工作室" : "Card studio"}</h1>
         </div>
-        <a href="/">{lang === "zh" ? "返回牌桌" : "Back to the table"}</a>
+        <span className="studio-links">
+          <a href="/studio.html?view=icons">图标方案</a>
+          <a href="/">{lang === "zh" ? "返回牌桌" : "Back to the table"}</a>
+        </span>
       </header>
       <div className="studio-bar">
         <Toggle pressed={lang === "zh"} onClick={() => setLang("zh")}>中文</Toggle>

@@ -2,6 +2,8 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { ElderGlyph, HealthGlyph, SanityGlyph, SkillGlyph, SlotGlyph, TokenChip, UseGlyph } from "./glyphs.tsx";
 import { FitText } from "./richtext.tsx";
+import { IconThemeProvider } from "./icons/theme.tsx";
+import type { IconThemeName } from "./icons/themes.ts";
 import { orientationFor } from "./orientation.ts";
 import type { CardLang, CardSize, CardState, CardView } from "./types.ts";
 import "./card.css";
@@ -20,29 +22,35 @@ export function Card({
   size = "pile",
   state,
   preview = false,
+  theme = "default",
 }: {
   card: CardView;
   lang: CardLang;
   size?: CardSize;
   state?: CardState;
   preview?: boolean;
+  theme?: IconThemeName;
 }) {
   const [hover, setHover] = useState(false);
   const shown: CardState = { ...state, hover: state?.hover || hover };
   return (
-    <div
-      className="ark-slot"
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-    >
-      <CardFace card={card} lang={lang} size={size} state={shown} />
-      {preview && hover && createPortal(
-        <div className="ark-zoom-layer">
-          <CardFace card={card} lang={lang} size="zoom" state={{ ...state, hover: false }} />
-        </div>,
-        document.body,
-      )}
-    </div>
+    <IconThemeProvider theme={theme}>
+      <div
+        className="ark-slot"
+        onMouseEnter={() => setHover(true)}
+        onMouseLeave={() => setHover(false)}
+      >
+        <CardFace card={card} lang={lang} size={size} state={shown} />
+        {preview && hover && createPortal(
+          <IconThemeProvider theme={theme}>
+            <div className="ark-zoom-layer">
+              <CardFace card={card} lang={lang} size="zoom" state={{ ...state, hover: false }} />
+            </div>
+          </IconThemeProvider>,
+          document.body,
+        )}
+      </div>
+    </IconThemeProvider>
   );
 }
 

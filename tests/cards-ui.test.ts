@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { orientationFor } from "../src/cards-ui/index.ts";
+import { ICON_IDS, ICON_THEMES, orientationFor } from "../src/cards-ui/index.ts";
 import { allCards } from "../src/engine/registry.ts";
 import { toCardView } from "../src/ui/cardView.ts";
 import { studioCards, studioIds } from "../src/studio/catalog.ts";
@@ -38,6 +38,9 @@ describe("card studio catalog", () => {
       expect(toCardView(def, "zh").orientation, def.id).toBe(expected);
     }
     expect(toCardView(allCards().find((card) => card.id === "01104")!, "zh").orientation).toBe("landscape");
+    for (const theme of Object.values(ICON_THEMES)) {
+      for (const id of ICON_IDS) expect(theme.icons[id]?.length, `${theme.label} ${id}`).toBeGreaterThan(0);
+    }
     for (const weakness of allCards().filter((card) => card.basicWeakness)) {
       expect(toCardView(weakness, "zh").orientation).toBe("portrait");
     }

@@ -21,3 +21,26 @@ a { color: #e0c27a; }
   display: grid; place-items: center; z-index: 20;
 }
 .studio-zoom p { text-align: center; color: #e0c27a; }
+.studio-links { display: flex; gap: 1rem; }
+.icon-page { padding: 1rem 1.2rem 3rem; }
+.icon-page header { display: flex; justify-content: space-between; align-items: center; }
+.icon-columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 0.6rem; }
+.icon-grid figure { margin: 0; display: grid; justify-items: center; gap: 0.2rem; }
+.icon-lg svg { width: 64px; height: 64px; }
+.icon-sm svg { width: 20px; height: 20px; }
+.icon-grid figcaption { font-size: 0.68rem; color: #b7adc4; text-align: center; }
+.icon-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; align-items: start; }
+.icon-pair { display: grid; gap: 0.8rem; justify-items: center; min-width: 0; }
+.icon-pair .ark-slot { width: 100%; }
+.icon-pair .ark-card { width: 100%; max-width: 100%; --w: 100%; }
+.icon-pair .ark-card.landscape { height: 250px; --h: 250px; }
+.icon-pair .ark-card.portrait { height: 420px; --h: 420px; }
+.icon-pair .ark-card.size-zoom .ark-stat svg { width: 1.7rem; height: 1.7rem; }
+.icon-pair .ark-card.size-zoom .ark-stat b { font-size: 1.45rem; }
+.icon-page h2, .icon-pair h3 { font-family: "Cormorant Garamond", "Noto Serif SC", serif; }
+.icon-page header p:last-child { margin: 0.2rem 0 0; color: #b7adc4; font-size: 0.85rem; }
+.icon-set-engraving { color: #c6a36a; }
+.icon-set-flat { color: #f6f1e6; }
+.icon-set-deco { color: #e4c56a; }
+.icon-set figcaption { color: #b7adc4; }
