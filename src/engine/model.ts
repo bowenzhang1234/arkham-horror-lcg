@@ -20,7 +20,7 @@ export type CardType =
   | "agenda"
   | "act"
   | "scenario";
-export type Slot = "hand" | "arcane" | "accessory" | "body" | "ally";
+export type Slot = "hand" | "arcane" | "accessory" | "body" | "ally" | "tarot";
 export type TokenKind =
   | "number"
   | "skull"

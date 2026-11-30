@@ -3,7 +3,7 @@ import { bagSummary, buildChaosBag, chaosBagFaces } from "../src/engine/chaos.ts
 import { newCampaign, parseDeckJson, upgradeCost, validateDeck } from "../src/engine/deck.ts";
 import type { Difficulty, TokenKind } from "../src/engine/model.ts";
 import { apply, createGame, legalActions, queueTokens } from "../src/engine/play.ts";
-import { doomTotal } from "../src/engine/query.ts";
+import { doomTotal, slotLimit, slotsFit } from "../src/engine/query.ts";
 import { allDecks, getCard, mustCard } from "../src/engine/registry.ts";
 import "../src/content/index.ts";
 
@@ -270,6 +270,20 @@ function start(difficulty: Difficulty = "standard") {
 }
 
 void legalActions;
+
+describe("asset slots", () => {
+  it("gives two hands, two arcane slots, and one of each other slot", () => {
+    const game = start();
+    expect(slotLimit(game, "01001", "hand")).toBe(2);
+    expect(slotLimit(game, "01001", "arcane")).toBe(2);
+    expect(slotLimit(game, "01001", "accessory")).toBe(1);
+    expect(slotLimit(game, "01001", "body")).toBe(1);
+    expect(slotLimit(game, "01001", "ally")).toBe(1);
+    expect(slotLimit(game, "01001", "tarot")).toBe(0);
+    const machete = mustCard("01020");
+    expect(slotsFit(game, "01001", machete)).toBe(true);
+  });
+});
 
 describe("starting The Gathering", () => {
   const investigators = ["01001", "01002", "01003", "01004", "01005"];

@@ -12,7 +12,7 @@ import type {
   SkillTestState,
   TokenKind,
 } from "./model.ts";
-import { cardDef, canEnter, connected, distanceMap, doomTotal, enemiesAt, hasKeyword, inv, isEngaged, readyEnemiesEngaged, skillValue } from "./query.ts";
+import { cardDef, canEnter, connected, distanceMap, doomTotal, enemiesAt, hasKeyword, inv, isEngaged, readyEnemiesEngaged, skillValue, slotBlockers, slotsFit } from "./query.ts";
 import { getScenario, mustCard } from "./registry.ts";
 import { pickIndex, shuffle } from "./rng.ts";
 
@@ -1044,7 +1044,21 @@ function resume(state: GameState): void {
   }
 }
 
+function isFreeAction(state: GameState, command: Command): boolean {
+  if (command.type === "play" && command.cardIid) {
+    const card = state.cards[command.cardIid];
+    return !!card && !!cardDef(card).fast;
+  }
+  if (command.type === "activate" && command.cardIid && command.abilityIndex !== undefined) {
+    const inst = state.cards[command.cardIid];
+    const def = inst ? cardDef(inst) : state.locations[command.cardIid] ? cardDef(command.cardIid) : undefined;
+    return def?.abilities[command.abilityIndex]?.kind === "fast";
+  }
+  return false;
+}
+
 function provokes(state: GameState, command: Command): boolean {
+  if (isFreeAction(state, command)) return false;
   if (["move", "investigate", "draw", "resource", "play", "engage"].includes(command.type)) return true;
   if (command.type !== "activate" || !command.cardIid) return false;
   const def = state.locations[command.cardIid] ? cardDef(command.cardIid) : cardDef(state.cards[command.cardIid]!);
@@ -1059,6 +1073,7 @@ function startTurnAction(state: GameState, command: Command): boolean {
   if (player.defeated || player.resigned) return false;
   const activated = command.cardIid ? state.cards[command.cardIid] : undefined;
   const tome = command.type === "activate" && activated && cardDef(activated).traits.includes("Tome");
+  if (isFreeAction(state, command)) return false;
   if (tome && player.tomeAction) {
     player.tomeAction = false;
   } else {
@@ -1326,6 +1341,20 @@ function playCard(state: GameState, player: InvState, iid: string): void {
   const cost = Math.max(0, (def.cost ?? 0) - (def.traits.includes("Ally") ? discount : 0));
   if (player.resources < cost) {
     player.actions += def.fast ? 0 : 1;
+    return;
+  }
+  if (def.type === "asset" && def.slots.length && !slotsFit(state, player.id, def)) {
+    const blocking = slotBlockers(state, player.id, def);
+    if (!blocking.length) {
+      player.actions += def.fast ? 0 : 1;
+      say(state, "There is no open slot for that card.", "没有可以放置这张牌的槽位。", "bad");
+      return;
+    }
+    state.pending = {
+      id: `equip:${iid}`,
+      prompt: tx("A slot is full. Discard an asset that occupies it.", "槽位已满。弃掉一张占用该槽位的支援。"),
+      options: blocking.map((id) => ({ id, label: cardDef(state.cards[id]!).name })),
+    };
     return;
   }
   player.resources -= cost;
@@ -1599,6 +1628,16 @@ function endTurn(state: GameState): void {
 
 function resolveChoice(state: GameState, id: string, optionId: string): void {
   const player = inv(state);
+  if (id.startsWith("equip:")) {
+    const playing = id.slice("equip:".length);
+    if (player.play.includes(optionId)) {
+      const discarded = cardDef(state.cards[optionId]!);
+      discardCard(state, optionId, player.id);
+      say(state, `Discarded ${discarded.name.en} to free a slot.`, `弃掉${discarded.name.zh}以腾出槽位。`);
+    }
+    if (player.hand.includes(playing)) playCard(state, player, playing);
+    return;
+  }
   if (id === "searchTop") {
     if (player.deck.includes(optionId)) {
       removeFrom(player.deck, optionId);
@@ -1740,7 +1779,17 @@ export function legalActions(state: GameState): LegalAction[] {
       out.push({ command: { type: "activate", cardIid: card.iid, abilityIndex: index }, label: ability.label, group: "card", cardIid: card.iid });
     });
   }
+  const offerPlays = () => {
+    for (const iid of player.hand) {
+      const def = cardDef(state.cards[iid]!);
+      if ((def.type === "asset" || def.type === "event") && player.resources >= (def.cost ?? 0)) {
+        if (player.actions <= 0 && !def.fast) continue;
+        out.push({ command: { type: "play", cardIid: iid }, label: tx(`Play ${def.name.en}`, `打出${def.name.zh}`), group: "card", cardIid: iid });
+      }
+    }
+  };
   if (player.actions <= 0 && !player.tomeAction) {
+    offerPlays();
     out.push({ command: { type: "endTurn" }, label: tx("End turn", "结束回合"), group: "basic" });
     return out;
   }
@@ -1779,12 +1828,7 @@ export function legalActions(state: GameState): LegalAction[] {
       });
     }
   });
-  for (const iid of player.hand) {
-    const def = cardDef(state.cards[iid]!);
-    if ((def.type === "asset" || def.type === "event") && player.resources >= (def.cost ?? 0)) {
-      out.push({ command: { type: "play", cardIid: iid }, label: tx(`Play ${def.name.en}`, `打出${def.name.zh}`), group: "card", cardIid: iid });
-    }
-  }
+  offerPlays();
   for (const iid of player.play) {
     const card = state.cards[iid]!;
     const def = cardDef(card);

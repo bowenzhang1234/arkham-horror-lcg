@@ -116,7 +116,7 @@ textarea { width: 100%; min-height: 120px; background: #120e16; border: 1px soli
 .pick { padding: 0.45rem; background: #120e16; }
 .table {
   flex: 1; display: grid;
-  grid-template-columns: 270px minmax(0, 1fr) 320px;
+  grid-template-columns: 320px minmax(0, 1fr) 280px;
   grid-template-rows: minmax(0, 1fr) auto;
   gap: 0.7rem; padding: 0.75rem; min-height: 0;
   background:
@@ -127,19 +127,27 @@ textarea { width: 100%; min-height: 120px; background: #120e16; border: 1px soli
 .investigator-panel { grid-row: 1; overflow: auto; }
 .board { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; gap: 0.55rem; min-height: 0; }
 .map-wrap { position: relative; flex: 1; min-height: 0; }
-.map { height: 100%; display: grid; gap: 0.7rem; align-content: center; position: relative; z-index: 1; }
-.map-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.7rem; }
+.map { height: 100%; min-height: 0; display: grid; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 0.35rem; position: relative; z-index: 1; }
+.map-row { min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.45rem; align-items: center; justify-items: center; }
 .links { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
 .links line { stroke: rgba(224, 194, 122, 0.55); stroke-width: 3; stroke-linecap: round; }
 .location {
-  min-height: 132px; border-radius: 16px; padding: 0.55rem; position: relative; overflow: hidden;
+  height: 100%;
+  max-height: 100%;
+  width: auto;
+  max-width: 100%;
+  aspect-ratio: 63 / 88;
+  border-radius: 10px;
+  position: relative;
+  overflow: hidden;
   border: 1px solid rgba(224, 194, 122, 0.35);
   color: #f6edd8;
-  text-shadow: 0 1px 2px #000;
+  background: #140e0c;
+  margin: 0 auto;
 }
-.location .tile-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 32%; }
-.location .veil { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.05), rgba(0,0,0,0.78)); }
-.location .tile-body { position: relative; z-index: 1; display: flex; flex-direction: column; height: 100%; }
+.location .tile-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center; background: #140e0c; }
+.location .veil { position: absolute; inset: 0; background: rgba(0,0,0,0.45); }
+.location .tile-body { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; display: flex; flex-direction: column; gap: 0.2rem; padding: 0.35rem; background: linear-gradient(180deg, transparent, rgba(0,0,0,0.72)); }
 .location.here { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold), 0 10px 30px rgba(0,0,0,0.35); }
 .location.legal { box-shadow: inset 0 0 0 2px rgba(143, 206, 154, 0.85); }
 .location.hidden { opacity: 0.72; }
@@ -309,6 +317,18 @@ button.hot { border-color: #e0c27a; background: rgba(224, 194, 122, 0.16); color
 .flying-token { position: absolute; left: 50%; top: 78px; width: 116px; margin-left: -58px; z-index: 3; opacity: 0; }
 .phase-fly .flying-token, .phase-shown .flying-token { animation: tokenOut 0.7s ease forwards; }
 .token-spin { animation: tokenFlip 0.65s 0.35s ease forwards; transform: rotateY(180deg); transform-style: preserve-3d; }
+.game-token { display: inline-flex; align-items: center; gap: 0.28rem; position: relative; }
+.game-token svg { width: 42px; height: 42px; filter: drop-shadow(0 4px 3px rgba(0,0,0,.5)); }
+.game-token strong { font-size: 1.05rem; min-width: 0.8rem; }
+.game-token .token-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.game-token.flash { animation: spend 0.7s ease; }
+.token-max { color: var(--mist); font-size: 0.85rem; }
+.slot-board { display: grid; gap: 0.35rem; }
+.slot-row { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr); gap: 0.3rem; align-items: center; }
+.slot-label { font-size: 0.72rem; color: var(--gold); }
+.slot-boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem; min-height: 42px; }
+.slot-empty { border: 1px dashed rgba(224, 194, 122, 0.45); border-radius: 8px; color: var(--mist); font-size: 0.72rem; display: grid; place-items: center; min-height: 42px; }
+.play-chip { margin: 0.2rem 0.35rem 0.35rem; border-radius: 8px; padding: 0.15rem 0.4rem; background: rgba(224, 194, 122, 0.16); }
 .chaos-token { width: 74px; height: 74px; filter: drop-shadow(0 8px 8px rgba(0,0,0,.45)); }
 .chaos-token.large { width: 116px; height: 116px; }
 .skill-math { display: grid; gap: 0.25rem; margin-top: 0.4rem; }
@@ -321,6 +341,7 @@ button.hot { border-color: #e0c27a; background: rgba(224, 194, 122, 0.16); color
 .zh-zoom .zoom-frame { width: 280px; pointer-events: none; }
 .art-window.tall { height: 120px; }
 .textbox.open { max-height: none; }
+@keyframes spend { 0% { transform: scale(1); } 40% { transform: scale(1.18); filter: brightness(1.4); } 100% { transform: none; } }
 @keyframes bagShake { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
 @keyframes handReach { from { transform: translateY(-70px); } to { transform: translateY(8px); } }
 @keyframes tokenOut { from { opacity: 0; transform: translateY(30px) scale(0.4); } to { opacity: 1; transform: none; } }

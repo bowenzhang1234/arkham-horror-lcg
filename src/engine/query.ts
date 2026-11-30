@@ -1,4 +1,4 @@
-import type { CardDef, CardInst, GameState, InvState, Skill, SkillTestState } from "./model.ts";
+import type { CardDef, CardInst, GameState, InvState, Skill, SkillTestState, Slot } from "./model.ts";
 import { getScenario, mustCard } from "./registry.ts";
 
 export function cardDef(instOrId: CardInst | string): CardDef {
@@ -80,9 +80,11 @@ export function skillValue(state: GameState, investigatorId: string, skill: Skil
   return value;
 }
 
-export function slotLimit(state: GameState, investigatorId: string, slot: "hand" | "arcane" | "accessory" | "body" | "ally"): number {
+const SLOT_BASE: Record<Slot, number> = { hand: 2, arcane: 2, accessory: 1, body: 1, ally: 1, tarot: 0 };
+
+export function slotLimit(state: GameState, investigatorId: string, slot: Slot): number {
   const player = inv(state, investigatorId);
-  let limit = slot === "hand" ? 2 : 1;
+  let limit = SLOT_BASE[slot];
   for (const iid of player.play) {
     for (const mod of cardDef(state.cards[iid]!).constants ?? []) {
       if (mod.extraSlot === slot) limit += 1;
@@ -91,13 +93,34 @@ export function slotLimit(state: GameState, investigatorId: string, slot: "hand"
   return limit;
 }
 
-export function slotsUsed(state: GameState, investigatorId: string, slot: "hand" | "arcane" | "accessory" | "body" | "ally"): number {
+export function slotsUsed(state: GameState, investigatorId: string, slot: Slot, ignore: string[] = []): number {
   const player = inv(state, investigatorId);
   return player.play.reduce((sum, iid) => {
+    if (ignore.includes(iid)) return sum;
     const def = cardDef(state.cards[iid]!);
     if (slot === "hand") return sum + (def.slots.includes("hand") ? def.hands ?? 1 : 0);
     return sum + (def.slots.includes(slot) ? 1 : 0);
   }, 0);
+}
+
+export function slotTake(def: CardDef): Partial<Record<Slot, number>> {
+  const take: Partial<Record<Slot, number>> = {};
+  for (const slot of def.slots) {
+    take[slot] = slot === "hand" ? def.hands ?? 1 : (take[slot] ?? 0) + 1;
+  }
+  return take;
+}
+
+export function slotsFit(state: GameState, investigatorId: string, def: CardDef): boolean {
+  for (const [slot, count] of Object.entries(slotTake(def)) as [Slot, number][]) {
+    if (slotsUsed(state, investigatorId, slot) + count > slotLimit(state, investigatorId, slot)) return false;
+  }
+  return true;
+}
+
+export function slotBlockers(state: GameState, investigatorId: string, def: CardDef): string[] {
+  const wanted = new Set(Object.keys(slotTake(def)));
+  return inv(state, investigatorId).play.filter((iid) => cardDef(state.cards[iid]!).slots.some((slot) => wanted.has(slot)));
 }
 
 export function doomTotal(state: GameState): number {
