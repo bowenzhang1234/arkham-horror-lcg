@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { SkillGlyph, SlotGlyph, TokenChip } from "./glyphs.tsx";
+import { ElderGlyph, HealthGlyph, SanityGlyph, SkillGlyph, SlotGlyph, TokenChip, UseGlyph } from "./glyphs.tsx";
 import { FitText } from "./richtext.tsx";
 import type { CardLang, CardSize, CardState, CardView } from "./types.ts";
 import "./card.css";
@@ -104,7 +104,9 @@ function Portrait({ card, lang, compact, tiny }: { card: CardView; lang: CardLan
         {card.skills.length > 0 && (
           <span className="ark-skills">
             {card.skills.flatMap((item) => Array.from({ length: item.count }, (_, index) => (
-              <i key={`${item.skill}-${index}`}><SkillGlyph skill={item.skill} /></i>
+              <i key={`${item.skill}-${index}`} title={skillName(item.skill, lang)} aria-label={skillName(item.skill, lang)}>
+                <SkillGlyph skill={item.skill} />
+              </i>
             )))}
           </span>
         )}
@@ -112,7 +114,7 @@ function Portrait({ card, lang, compact, tiny }: { card: CardView; lang: CardLan
       {!tiny && card.traits && <p className="ark-traits">{card.traits}</p>}
       {!compact && (
         <div className="ark-parchment">
-          <FitText text={[card.rules, card.flavor ? `“${card.flavor}”` : ""].filter(Boolean).join(" ")} lang={lang} />
+          <Rules card={card} lang={lang} />
         </div>
       )}
       {!tiny && <Footer card={card} lang={lang} />}
@@ -141,18 +143,21 @@ function Landscape({ card, lang, compact, tiny }: { card: CardView; lang: CardLa
         </header>
         {card.statLine && (
           <div className="ark-stats">
-            {card.statLine.map((stat) => (
-              <span key={stat.skill}>
-                <SkillGlyph skill={stat.skill} />
-                <b>{stat.value}</b>
-              </span>
-            ))}
+            {card.statLine.map((stat) => {
+              const name = skillName(stat.skill, lang);
+              return (
+                <span key={stat.skill} className="ark-stat" title={name} aria-label={`${name} ${stat.value}`}>
+                  <SkillGlyph skill={stat.skill} />
+                  <b>{stat.value}</b>
+                </span>
+              );
+            })}
           </div>
         )}
         {!tiny && card.traits && <p className="ark-traits">{card.traits}</p>}
         {!compact && (
           <div className="ark-parchment">
-            <FitText text={[card.rules, card.flavor ? `“${card.flavor}”` : ""].filter(Boolean).join(" ")} lang={lang} />
+            <Rules card={card} lang={lang} />
           </div>
         )}
         {!tiny && <Footer card={card} lang={lang} />}
@@ -161,17 +166,95 @@ function Landscape({ card, lang, compact, tiny }: { card: CardView; lang: CardLa
   );
 }
 
+function Rules({ card, lang }: { card: CardView; lang: CardLang }) {
+  const elderName = lang === "zh" ? "远古印记" : "Elder Sign";
+  return (
+    <div className="ark-fit-stack">
+      <FitText text={[card.rules, card.flavor ? `“${card.flavor}”` : ""].filter(Boolean).join(" ")} lang={lang} />
+      {card.elder && (
+        <p className="ark-elder">
+          <span className="ark-mark" title={elderName} aria-label={elderName}><ElderGlyph /></span>
+          <span>{card.elder}</span>
+        </p>
+      )}
+    </div>
+  );
+}
+
 function Footer({ card, lang }: { card: CardView; lang: CardLang }) {
   const zh = lang === "zh";
+  const iconic = card.type === "investigator" || card.type === "asset";
   return (
     <footer className="ark-foot">
-      {card.slotLabel && <span className="ark-slot-icon"><SlotGlyph />{card.slotLabel}</span>}
-      {card.health !== undefined && <span className="ark-badge health">{zh ? "生命" : "Health"} {card.health}</span>}
-      {card.sanity !== undefined && <span className="ark-badge sanity">{zh ? "理智" : "Sanity"} {card.sanity}</span>}
-      {card.shroud !== undefined && <span className="ark-badge">{zh ? "迷雾" : "Shroud"} {card.shroud}</span>}
-      {card.fight !== undefined && <span className="ark-badge">{zh ? "战" : "F"} {card.fight}</span>}
-      {card.evade !== undefined && <span className="ark-badge">{zh ? "躲" : "E"} {card.evade}</span>}
-      {card.usesLabel && <span className="ark-badge">{card.usesLabel}</span>}
+      {iconic && card.slots.map((slot, index) => {
+        const name = slotName(slot, lang);
+        const doubled = slot === "hand" && card.hands === 2 && index === card.slots.indexOf("hand");
+        return (
+          <span key={`${slot}-${index}`} className="ark-mark" title={doubled ? `${name} 2` : name} aria-label={doubled ? `${name} 2` : name}>
+            <SlotGlyph slot={slot} />
+            {doubled && <b>2</b>}
+          </span>
+        );
+      })}
+      {card.uses && (
+        <span className="ark-mark ark-uses" title={useName(card.uses.kind, lang)} aria-label={`${useName(card.uses.kind, lang)} ${card.uses.left ?? card.uses.max}`}>
+          <UseGlyph kind={card.uses.kind} />
+          <b>{card.uses.left !== undefined ? `${card.uses.left}/${card.uses.max}` : card.uses.max}</b>
+        </span>
+      )}
+      {iconic && card.health !== undefined && (
+        <span className="ark-vital health" title={zh ? "生命" : "Health"} aria-label={`${zh ? "生命" : "Health"} ${card.health}`}>
+          <HealthGlyph />
+          <b>{card.health}</b>
+        </span>
+      )}
+      {iconic && card.sanity !== undefined && (
+        <span className="ark-vital sanity" title={zh ? "理智" : "Sanity"} aria-label={`${zh ? "理智" : "Sanity"} ${card.sanity}`}>
+          <SanityGlyph />
+          <b>{card.sanity}</b>
+        </span>
+      )}
+      {!iconic && card.health !== undefined && <span className="ark-badge health">{card.health}</span>}
+      {!iconic && card.sanity !== undefined && <span className="ark-badge sanity">{card.sanity}</span>}
+      {card.shroud !== undefined && <span className="ark-badge" title={zh ? "迷雾" : "Shroud"}>{card.shroud}</span>}
+      {card.fight !== undefined && <span className="ark-mark" title={skillName("combat", lang)} aria-label={`${skillName("combat", lang)} ${card.fight}`}><SkillGlyph skill="combat" /><b>{card.fight}</b></span>}
+      {card.evade !== undefined && <span className="ark-mark" title={skillName("agility", lang)} aria-label={`${skillName("agility", lang)} ${card.evade}`}><SkillGlyph skill="agility" /><b>{card.evade}</b></span>}
     </footer>
   );
+}
+
+function skillName(skill: string, lang: CardLang): string {
+  const names: Record<string, [string, string]> = {
+    willpower: ["Willpower", "意志"],
+    intellect: ["Intellect", "智力"],
+    combat: ["Combat", "战斗"],
+    agility: ["Agility", "敏捷"],
+    wild: ["Wild", "万用"],
+  };
+  const pair = names[skill] ?? [skill, skill];
+  return lang === "zh" ? pair[1] : pair[0];
+}
+
+function slotName(slot: string, lang: CardLang): string {
+  const names: Record<string, [string, string]> = {
+    hand: ["Hand", "手部"],
+    arcane: ["Arcane", "法术"],
+    accessory: ["Accessory", "饰品"],
+    body: ["Body", "身体"],
+    ally: ["Ally", "盟友"],
+    tarot: ["Tarot", "塔罗"],
+  };
+  const pair = names[slot] ?? [slot, slot];
+  return lang === "zh" ? pair[1] : pair[0];
+}
+
+function useName(kind: string, lang: CardLang): string {
+  const names: Record<string, [string, string]> = {
+    ammo: ["Ammo", "弹药"],
+    charge: ["Charges", "充能"],
+    secret: ["Secrets", "秘密"],
+    supply: ["Supplies", "补给"],
+  };
+  const pair = names[kind] ?? [kind, kind];
+  return lang === "zh" ? pair[1] : pair[0];
 }

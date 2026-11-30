@@ -59,8 +59,19 @@ h1, h2, h3 { font-family: "Cormorant Garamond", "Noto Serif SC", serif; font-wei
 .lang { display: flex; gap: 0.35rem; }
 .lang button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
 
-.home { max-width: 1080px; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
-.hero { display: grid; grid-template-columns: 200px minmax(0, 1fr) 280px; gap: 1.4rem; align-items: center; }
+.home {
+  flex: 1; min-height: 0; overflow: hidden;
+  width: min(1280px, 100%); margin: 0 auto; box-sizing: border-box;
+  padding: 0.7rem 1rem 0.8rem;
+  display: flex; flex-direction: column; gap: 0.7rem;
+}
+.hero { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(240px, 380px) minmax(0, 1fr) minmax(220px, 300px); gap: 1rem; align-items: center; }
+.hero-copy, .plaque { min-width: 0; }
+.scenario-launch { padding: 0; border: none; background: transparent; width: 100%; height: 100%; min-width: 0; display: flex; align-items: center; }
+.scenario-launch .ark-slot { width: 100%; max-height: 100%; }
+.scenario-launch .ark-card { width: 100%; max-width: 100%; height: min(360px, 46vh); --w: 100%; --h: min(360px, 46vh); }
+.start-hero { font-size: 1.35rem; padding: 0.85rem 1.8rem; min-width: 11rem; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
 .kicker { letter-spacing: 0.22em; text-transform: uppercase; color: var(--gold); font-size: 0.75rem; }
 .hero h2 { font-size: clamp(3rem, 6vw, 5.2rem); line-height: 0.9; margin: 0.4rem 0; }
 .lede { font-size: 1.05rem; max-width: 42rem; color: #efe4cf; }

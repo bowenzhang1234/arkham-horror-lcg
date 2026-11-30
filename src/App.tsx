@@ -226,15 +226,17 @@ function Home({ lang, show, canResume, onNew, onResume, onLibrary }: { lang: Lan
   return (
     <main className="home">
       <section className="hero">
-        <GameCard defId="01104" lang={lang} size="zoom" />
-        <div>
+        <button className="scenario-launch" onClick={onNew} aria-label={lang === "en" ? "Start The Gathering" : "开始聚集于此"}>
+          <GameCard defId="01104" lang={lang} size="pile" />
+        </button>
+        <div className="hero-copy">
           <div className="kicker">{lang === "en" ? "Arkham, 1925" : "阿卡姆，1925"}</div>
           <h2>{lang === "en" ? "The door is gone." : "门消失了。"}</h2>
           <p className="lede">
-            {show({ en: "You are locked in your own study. Something is digging under the floor, and a chant rises from the parlor. Play The Gathering through to a resolution.", zh: "你被关在自己的书房里。地板下有东西在挖，客厅方向传来咏唱。从《聚集于此》打到一个结局。" })}
+            {show({ en: "You are locked in your study. Something digs under the floor.", zh: "你被关在书房里，地板下有东西在挖。" })}
           </p>
           <div className="actions">
-            <button className="primary" onClick={onNew}>{lang === "en" ? "Begin the campaign" : "开始剧本"}</button>
+            <button className="primary start-hero" onClick={onNew}>{lang === "en" ? "Start" : "开始游戏"}</button>
             <button onClick={onLibrary}>{lang === "en" ? "Card collection" : "卡牌收藏"}</button>
             {canResume && <button onClick={onResume}>{lang === "en" ? "Resume" : "继续"}</button>}
           </div>
@@ -249,17 +251,15 @@ function Home({ lang, show, canResume, onNew, onResume, onLibrary }: { lang: Lan
           </ol>
         </aside>
       </section>
-      <section className="grid-3">
-        {[
-          { zh: "混乱袋", en: "The bag is the Revised Core guide: two skulls, a cultist, a tablet, autofail, and the elder sign." },
-          { zh: "五位调查员", en: "Roland, Daisy, Skids, Agnes, and Wendy, with the printed starter decks." },
-          { zh: "双语卡牌", en: "Chinese above, English beneath. Switch the table to one language any time." },
-        ].map((item) => (
-          <article key={item.zh} className="plaque">
-            <h3>{lang === "en" ? item.en.split(".")[0] : item.zh}</h3>
-            <p>{lang === "zh" ? item.zh : item.en}</p>
-          </article>
-        ))}
+      <section className="grid-2">
+        <article className="plaque">
+          <h3>{lang === "en" ? "Chaos bag" : "混乱袋"}</h3>
+          <p>{lang === "en" ? "Two skulls, a cultist, a tablet, the autofail, and the elder sign." : "两个头骨、一个异教徒、一块石板、自动失败和远古印记。"}</p>
+        </article>
+        <article className="plaque">
+          <h3>{lang === "en" ? "Five investigators" : "五位调查员"}</h3>
+          <p>{lang === "en" ? "Roland, Daisy, Skids, Agnes, and Wendy, each with a starter deck." : "罗兰、黛西、倒霉蛋、艾格尼丝和温蒂，各自带着新手牌组。"}</p>
+        </article>
       </section>
     </main>
   );

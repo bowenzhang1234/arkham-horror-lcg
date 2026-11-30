@@ -52,11 +52,108 @@ export function ActionGlyph({ kind }: { kind: "action" | "reaction" | "fast" | "
   return <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.2l.8 4.2H11L7.4 7.6 8.6 11 6 8.8 3.4 11l1.2-3.4L1 5.4h4.2z" /></svg>;
 }
 
-export function SlotGlyph() {
+export function SlotGlyph({ slot }: { slot: string }) {
+  if (slot === "hand") {
+    return (
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M5 7V3.2a1 1 0 0 1 2 0V7M7 6.2V2.6a1 1 0 0 1 2 0V7M9 6.4V3.4a1 1 0 0 1 2 0V8.2c0 2.6-1.4 4.6-4 4.6S3.2 11 3.6 8.2L4.2 5a1 1 0 0 1 2 0" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (slot === "arcane") {
+    return (
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M8 1.4l1.2 4.2 4.4.2-3.4 2.7 1.2 4.1L8 10.2 4.6 12.6l1.2-4.1L2.4 5.8l4.4-.2z" />
+      </svg>
+    );
+  }
+  if (slot === "accessory") {
+    return (
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <circle cx="8" cy="8" r="4.2" fill="none" stroke="currentColor" strokeWidth="1.5" />
+        <circle cx="8" cy="3.6" r="1.3" />
+      </svg>
+    );
+  }
+  if (slot === "body") {
+    return (
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <circle cx="8" cy="3.4" r="1.7" />
+        <path d="M4.2 13.2c.4-3 1.8-4.4 3.8-4.4s3.4 1.4 3.8 4.4" fill="none" stroke="currentColor" strokeWidth="1.4" />
+      </svg>
+    );
+  }
+  if (slot === "ally") {
+    return (
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <circle cx="6" cy="4.2" r="1.5" />
+        <circle cx="10.4" cy="4.6" r="1.3" />
+        <path d="M2.8 13c.4-2.6 1.6-3.8 3.4-3.8 1.2 0 2 .5 2.6 1.3.5-.9 1.4-1.5 2.6-1.5 1.6 0 2.6 1.1 3 3.4" fill="none" stroke="currentColor" strokeWidth="1.3" />
+      </svg>
+    );
+  }
   return (
     <svg viewBox="0 0 16 16" aria-hidden="true">
-      <rect x="2" y="3" width="12" height="10" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
-      <path d="M5 3v10M11 3v10" stroke="currentColor" strokeWidth="1.2" />
+      <rect x="4" y="2" width="8" height="12" rx="1" fill="none" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M6 5h4M6 8h4" stroke="currentColor" strokeWidth="1.2" />
+    </svg>
+  );
+}
+
+export function HealthGlyph() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M8 13.2S2.6 9.4 2.6 6.1A2.6 2.6 0 0 1 8 5.2a2.6 2.6 0 0 1 5.4.9c0 3.3-5.4 7.1-5.4 7.1z" />
+    </svg>
+  );
+}
+
+export function SanityGlyph() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <circle cx="8" cy="6.2" r="3.1" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M5.2 9.2c.6 2.2 1.6 3.4 2.8 3.4s2.2-1.2 2.8-3.4" fill="none" stroke="currentColor" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
+export function ElderGlyph() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <circle cx="8" cy="8" r="5.2" fill="none" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M8 3.4v9.2M5.2 6.2h5.6M5.6 10.2h4.8" fill="none" stroke="currentColor" strokeWidth="1.3" />
+    </svg>
+  );
+}
+
+export function UseGlyph({ kind }: { kind: string }) {
+  if (kind === "ammo") {
+    return (
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <rect x="6" y="2" width="4" height="8" rx="2" />
+        <path d="M7 10v3h2v-3" />
+      </svg>
+    );
+  }
+  if (kind === "charge") {
+    return (
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M9 1.5L4 9h3.2L6.4 14.5 12 6.5H8.6z" />
+      </svg>
+    );
+  }
+  if (kind === "secret") {
+    return (
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M2 8s2.2-3.4 6-3.4S14 8 14 8s-2.2 3.4-6 3.4S2 8 2 8z" fill="none" stroke="currentColor" strokeWidth="1.4" />
+        <circle cx="8" cy="8" r="1.4" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <rect x="3" y="5" width="10" height="7" rx="1" fill="none" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M6 5V3.8h4V5" fill="none" stroke="currentColor" strokeWidth="1.3" />
     </svg>
   );
 }

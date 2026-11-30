@@ -26,22 +26,6 @@ const CLASS_ZH: Record<string, string> = {
   mythos: "神话",
 };
 
-const SLOT_LABEL: Record<string, [string, string]> = {
-  hand: ["Hand", "手部"],
-  arcane: ["Arcane", "法术"],
-  accessory: ["Accessory", "饰品"],
-  body: ["Body", "身体"],
-  ally: ["Ally", "盟友"],
-  tarot: ["Tarot", "塔罗"],
-};
-
-const USE_LABEL: Record<string, [string, string]> = {
-  ammo: ["Ammo", "弹药"],
-  charge: ["Charges", "充能"],
-  secret: ["Secrets", "秘密"],
-  supply: ["Supplies", "补给"],
-};
-
 const LANDSCAPE = new Set(["investigator", "agenda", "act", "scenario"]);
 
 export function toCardView(def: CardDef, lang: CardLang, extra: {
@@ -53,9 +37,10 @@ export function toCardView(def: CardDef, lang: CardLang, extra: {
 } = {}): CardView {
   const zh = lang === "zh";
   const skills = skillList(def);
-  const slotNames = def.slots.map((slot) => (zh ? SLOT_LABEL[slot]?.[1] : SLOT_LABEL[slot]?.[0]) ?? slot);
-  if (def.hands === 2 && slotNames.length) slotNames[0] = `${slotNames[0]} ×2`;
   const back = extra.face === "back" && def.type === "investigator";
+  const spoken = splitElder(zh ? def.text.zh : def.text.en);
+  const usesKind = def.uses?.type;
+  const knownUse = usesKind === "ammo" || usesKind === "charge" || usesKind === "secret" || usesKind === "supply";
   return {
     id: def.id,
     name: zh ? def.name.zh : def.name.en,
@@ -66,25 +51,30 @@ export function toCardView(def: CardDef, lang: CardLang, extra: {
     orientation: LANDSCAPE.has(def.type) ? "landscape" : "portrait",
     cost: def.cost,
     traits: traitLine(def.traits, lang),
-    rules: back ? investigatorBack(def, lang) : (zh ? def.text.zh : def.text.en),
+    rules: back ? investigatorBack(def, lang) : spoken.rules,
+    elder: back ? undefined : spoken.elder,
     skills,
     statLine: def.investigator ? (["willpower", "intellect", "combat", "agility"] as const).map((skill) => ({ skill, value: def.investigator!.skills[skill] })) : undefined,
     slots: def.slots,
-    slotLabel: slotNames.join(" · ") || undefined,
+    hands: def.hands,
     health: def.health ?? def.investigator?.health,
     sanity: def.sanity ?? def.investigator?.sanity,
     shroud: def.location?.shroud,
     threshold: threshold(def, lang),
     fight: def.enemy?.fight,
     evade: def.enemy?.evade,
-    usesLabel: extra.usesLeft !== undefined && extra.usesMax !== undefined && def.uses
-      ? `${zh ? USE_LABEL[def.uses.type]?.[1] ?? def.uses.type : USE_LABEL[def.uses.type]?.[0] ?? def.uses.type} ${extra.usesLeft}/${extra.usesMax}`
-      : undefined,
+    uses: knownUse && def.uses ? { kind: usesKind, max: extra.usesMax ?? def.uses.amount, left: extra.usesLeft } : undefined,
     weakness: !!def.basicWeakness || (def.type === "treachery" && !def.encounterSet),
     encounter: def.faction === "mythos" || !!def.encounterSet || ["enemy", "agenda", "act", "location", "scenario"].includes(def.type),
     unique: def.unique,
-    art: def.type === "scenario" ? "" : `/illustrations/${def.id}.jpg`,
+    art: def.type === "scenario" ? "/illustrations/01111.jpg" : `/illustrations/${def.id}.jpg`,
   };
+}
+
+function splitElder(text: string): { rules: string; elder?: string } {
+  const match = text.match(/^(.*?)(?:远古印记|Elder Sign)\s*[:：]\s*(.*)$/s);
+  if (!match) return { rules: text };
+  return { rules: (match[1] ?? "").trim(), elder: (match[2] ?? "").trim() };
 }
 
 function skillList(def: CardDef): CardSkill[] {

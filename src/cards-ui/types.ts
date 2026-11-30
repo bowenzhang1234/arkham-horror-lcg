@@ -28,14 +28,17 @@ export interface CardView {
   /** Printed investigator skill values, when this is an investigator. */
   statLine?: { skill: CardSkill["skill"]; value: number }[];
   slots: string[];
-  slotLabel?: string;
+  /** How many hand icons to draw when the asset is two-handed. */
+  hands?: number;
   health?: number;
   sanity?: number;
   shroud?: number;
   threshold?: { kind: "doom" | "clue"; value: number; label: string };
   fight?: number;
   evade?: number;
-  usesLabel?: string;
+  /** Elder Sign effect with the printed label removed. */
+  elder?: string;
+  uses?: { kind: "ammo" | "charge" | "secret" | "supply"; left?: number; max: number };
   weakness?: boolean;
   encounter?: boolean;
   unique?: boolean;

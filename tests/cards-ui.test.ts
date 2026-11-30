@@ -17,5 +17,11 @@ describe("card studio catalog", () => {
     expect(zh.find((card) => card.id === "01004")?.statLine?.map((stat) => stat.value)).toEqual([5, 2, 2, 3]);
     expect(zh.find((card) => card.id === "01105")?.threshold?.value).toBe(3);
     expect(zh.find((card) => card.id === "01006")?.name).toBe("罗兰 的.38特制手枪");
+    const agnes = zh.find((card) => card.id === "01004");
+    expect(agnes?.rules.includes("远古印记")).toBe(false);
+    expect(agnes?.elder).toContain("恐惧");
+    expect(zh.find((card) => card.id === "01104")?.art).toBe("/illustrations/01111.jpg");
+    expect(zh.find((card) => card.id === "01016")?.uses?.kind).toBe("ammo");
+    expect(zh.find((card) => card.id === "01018")?.slots).toContain("ally");
   });
 });
