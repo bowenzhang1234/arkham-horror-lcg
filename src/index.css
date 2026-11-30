@@ -285,7 +285,7 @@ textarea { width: 100%; min-height: 120px; background: #120e16; border: 1px soli
   border-radius: 99px; background: #f4e7cb; color: #24180f; display: grid; place-items: center;
   font-size: 0.95rem; box-shadow: 0 4px 8px rgba(0,0,0,0.4);
 }
-.pile-icon.deck-view { position: absolute; top: 78px; right: 292px; z-index: 4; }
+.pile-icon.deck-view { position: absolute; top: 86px; right: 400px; z-index: 4; }
 .pile-icon.encounter { width: 46px; height: 32px; border-radius: 8px; background: rgba(90, 30, 40, 0.8); }
 .end-turn {
   min-width: 7.5rem; min-height: 4.2rem; border-radius: 18px;
