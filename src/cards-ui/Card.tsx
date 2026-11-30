@@ -147,7 +147,7 @@ function Landscape({ card, lang, compact, tiny }: { card: CardView; lang: CardLa
             <header className="ark-name">
               {card.cost !== undefined && <EngravedIcon className="ark-cost" name="cost_badge" value={card.cost} mark={false} />}
               <span className="ark-title">
-                <CardName text={card.unique ? `✦ ${card.name}` : card.name} />
+                <CardName text={card.unique ? `✦ ${card.name}` : card.name} ellipsis={card.type !== "investigator"} />
               </span>
               {card.type === "investigator" && <InvestigatorVitals card={card} lang={lang} />}
               {card.threshold && (

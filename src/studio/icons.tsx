@@ -68,10 +68,13 @@ const REALISTIC: { name: IconId | "cost_badge"; label: string }[] = [
 ];
 const ZOOM = ["01004", "01001", "01016", "01018", "01060"];
 const HAND = ["01004", "01001", "01016", "01090", "01060"];
+const HEROES = ["01001", "01002", "01003", "01004", "01005"];
 
 export function IconCompare() {
   const cards = studioCards("zh");
+  const cardsEn = studioCards("en");
   const pick = (id: string) => cards.find((card) => card.id === id)!;
+  const pickEn = (id: string) => cardsEn.find((card) => card.id === id)!;
   const faces = referenceBag("standard", ["elderThing"]);
   return (
     <div className="icon-page">
@@ -172,6 +175,23 @@ export function IconCompare() {
             ))}
           </div>
         </section>
+      </div>
+
+      <h2>五位调查员 · 放大</h2>
+      <div className="hero-row" id="heroes-zoom-zh">
+        {HEROES.map((id) => <Card key={id} card={pick(id)} lang="zh" size="zoom" theme="engraving" />)}
+      </div>
+      <h2>Five investigators · zoom</h2>
+      <div className="hero-row" id="heroes-zoom-en">
+        {HEROES.map((id) => <Card key={id} card={pickEn(id)} lang="en" size="zoom" theme="engraving" />)}
+      </div>
+      <h2>五位调查员 · 手牌</h2>
+      <div className="hero-row" id="heroes-hand-zh">
+        {HEROES.map((id) => <Card key={id} card={pick(id)} lang="zh" size="hand" theme="engraving" />)}
+      </div>
+      <h2>Five investigators · hand</h2>
+      <div className="hero-row" id="heroes-hand-en">
+        {HEROES.map((id) => <Card key={id} card={pickEn(id)} lang="en" size="hand" theme="engraving" />)}
       </div>
 
       <h2>艾格尼丝与手枪</h2>
