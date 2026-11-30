@@ -12,7 +12,6 @@ import { BagContents, ChaosDraw, SkillMath } from "./ui/chaos.tsx";
 import { DeckPicker, LibraryScreen } from "./ui/collection.tsx";
 import { loadLibrary, saveLibrary, type LibraryFile } from "./ui/library.ts";
 import { PileViewer, playerDeckIds, type PileKind } from "./ui/piles.tsx";
-import { EngravedIcon } from "./cards-ui/icons/engraved.tsx";
 import { GameToken } from "./ui/tokens.tsx";
 import { LocationScene } from "./ui/scene.tsx";
 import { EndScreen } from "./ui/end.tsx";
@@ -299,19 +298,12 @@ function Setup({ lang, library, onLibrary, slots, onSlots, onCancel, onStart }: 
         <div className="investigators">
           {investigators.map((id) => {
             const card = mustCard(id);
-            const stats = card.investigator!;
+            const name = lang === "en" ? card.name.en : card.name.zh;
+            const selected = who === id;
             return (
-              <button key={id} className="pick" aria-pressed={who === id} onClick={() => { setWho(id); setIssues([]); }}>
-                <img className="pick-art" src={`/illustrations/${id}.jpg`} alt="" />
-                <strong>{lang === "en" ? card.name.en : card.name.zh}</strong>
-                <div className="statline">
-                  <EngravedIcon name="willpower" value={stats.skills.willpower} density="small" />
-                  <EngravedIcon name="intellect" value={stats.skills.intellect} density="small" />
-                  <EngravedIcon name="combat" value={stats.skills.combat} density="small" />
-                  <EngravedIcon name="agility" value={stats.skills.agility} density="small" />
-                  <EngravedIcon name="health" value={stats.health} density="small" />
-                  <EngravedIcon name="sanity" value={stats.sanity} density="small" />
-                </div>
+              <button key={id} className="pick hero-pick" aria-pressed={selected} aria-label={name} onClick={() => { setWho(id); setIssues([]); }}>
+                {selected && <span className="check">✓</span>}
+                <GameCard defId={id} lang={lang} size="hand" selected={selected} />
               </button>
             );
           })}
@@ -376,6 +368,7 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
   const [story, setStory] = useState<string | null>(null);
   const [gear, setGear] = useState(false);
   const [heroFace, setHeroFace] = useState<"front" | "back" | null>(null);
+  const [inspect, setInspect] = useState<string | null>(null);
   const [choiceId, setChoiceId] = useState<string | null>(null);
   const resources = useRef(player.resources);
   useEffect(() => {
@@ -534,10 +527,7 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
                 }}
                 onClick={() => {
                   if (choosing) toggle(iid);
-                  else if (playable) {
-                    const play = actions.find((action) => action.command.type === "play" && action.command.cardIid === iid);
-                    if (play) onCommand(play.command);
-                  }
+                  else setInspect(iid);
                 }}
               >
                 {selected && <span className="check">✓</span>}
@@ -644,6 +634,19 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
         </svg>
       )}
       {bagOpen && <BagContents difficulty={game.difficulty} live={game.chaosBag} lang={lang} onClose={() => setBagOpen(false)} />}
+      {inspect && game.cards[inspect] && (
+        <CardInspect
+          defId={game.cards[inspect].defId}
+          lang={lang}
+          playLabel={actions.some((action) => action.command.type === "play" && action.command.cardIid === inspect) ? (lang === "en" ? "Play card" : "打出") : null}
+          onPlay={() => {
+            const play = actions.find((action) => action.command.type === "play" && action.command.cardIid === inspect);
+            if (play) onCommand(play.command);
+            setInspect(null);
+          }}
+          onClose={() => setInspect(null)}
+        />
+      )}
       {zoom && <CardZoom code={zoom} lang={lang} onLeave={() => setZoom(null)} />}
     </main>
   );
@@ -805,6 +808,26 @@ function CardFace({ defId, lang, selected, legal, dragId, fan, onDragBegin, onCl
   );
 }
 
+function CardInspect({ defId, lang, playLabel, onPlay, onClose }: {
+  defId: string;
+  lang: LangMode;
+  playLabel: string | null;
+  onPlay: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <div className="overlay inspect-overlay" onClick={onClose}>
+      <div className="inspect-sheet" onClick={(event) => event.stopPropagation()}>
+        <GameCard defId={defId} lang={lang} size="zoom" />
+        <div className="actions">
+          {playLabel && <button className="primary" onClick={onPlay}>{playLabel}</button>}
+          <button onClick={onClose}>{lang === "en" ? "Close" : "关闭"}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function CardZoom({ code, lang, onLeave }: { code: string; lang: LangMode; onLeave: () => void }) {
   const def = mustCard(code);
   const name = lang === "en" ? def.name.en : def.name.zh;
@@ -867,7 +890,7 @@ function StoryReader({ id, lang, show, onClose }: { id: string; lang: LangMode; 
   return (
     <div className="overlay" onClick={onClose}>
       <div className="story-sheet" onClick={(event) => event.stopPropagation()}>
-        <GameCard defId={id} lang={lang} size="pile" />
+        <GameCard defId={id} lang={lang} size="zoom" />
         <div className="story-read">
           <div className="kicker">{kind}</div>
           <h2>{name}</h2>
