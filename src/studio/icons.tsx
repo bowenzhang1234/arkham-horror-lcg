@@ -57,6 +57,26 @@ export function IconCompare() {
         <a href="/studio.html">返回卡牌</a>
       </header>
 
+      <h2>四个技能</h2>
+      <div className="focus-row" id="skills-focus">
+        {(["willpower", "intellect", "combat", "agility"] as const).map((id) => (
+          <figure key={id}>
+            <EngravedIcon name={id} density="detail" />
+            <figcaption>{LABELS[id]}</figcaption>
+          </figure>
+        ))}
+      </div>
+      <h2>生命与理智</h2>
+      <div className="focus-row" id="vitals-focus">
+        {(["health", "sanity"] as const).map((id) => (
+          <figure key={id}>
+            <span className="lg"><EngravedIcon name={id} density="detail" /></span>
+            <span className="sm"><EngravedIcon name={id} density="small" /></span>
+            <figcaption>{LABELS[id]}</figcaption>
+          </figure>
+        ))}
+      </div>
+
       <h2>大尺寸</h2>
       <div className="sheet-large" id="sheet-large">
         {ICON_IDS.map((id) => (
@@ -116,6 +136,11 @@ export function IconCompare() {
         </section>
       </div>
 
+      <h2>艾格尼丝与手枪</h2>
+      <div className="zoom-board" id="zoom-pair">
+        <Card card={pick("01004")} lang="zh" size="zoom" theme="engraving" />
+        <Card card={pick("01016")} lang="zh" size="zoom" theme="engraving" />
+      </div>
       <h2>放大卡面</h2>
       <div className="zoom-board" id="zoom-cards">
         {ZOOM.map((id) => <Card key={id} card={pick(id)} lang="zh" size="zoom" theme="engraving" />)}

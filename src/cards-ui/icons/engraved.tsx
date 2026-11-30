@@ -113,8 +113,8 @@ const METAL: Record<MarkName, Metal> = {
   skull: {
     face: ["#FFF9F3", "#F3E4D4", "#E2CDB8"],
     rim: ["#FFFDF8", "#F6E6D4", "#C8A888", "#6E5340"],
-    ink: "#2A211C",
-    hatch: true,
+    ink: "#1A1210",
+    hatch: false,
   },
   cultist: {
     face: ["#F6F1FF", "#D0B8FF", "#9068E4"],
@@ -135,9 +135,9 @@ const METAL: Record<MarkName, Metal> = {
     hatch: true,
   },
   autofail: {
-    face: ["#FFB4B0", "#FF5A52", "#E0242C"],
-    rim: ["#FFF6D8", "#FFE08A", "#E0A030", "#7A4010"],
-    ink: "#FFE566",
+    face: ["#6A2428", "#3A1014", "#14080A"],
+    rim: ["#FFD0C4", "#E04840", "#8A1820", "#24080A"],
+    ink: "#0C0608",
     hatch: false,
   },
   damage: {
@@ -166,8 +166,7 @@ export function EngravedIcon({
   label?: string;
 }) {
   const uid = useId().replace(/:/g, "");
-  if (name === "health") return <Shield uid={uid} density={density} value={value} className={className} label={label} />;
-  if (name === "sanity") return <Crescent uid={uid} value={value} className={className} label={label} />;
+  if (name === "health") return <HeartBadge uid={uid} density={density} value={value} className={className} label={label} />;
   const metal = METAL[name] ?? GOLD;
   const hasValue = value !== undefined && value !== "";
   const numeral = hasValue ? String(value) : "";
@@ -217,7 +216,7 @@ export function EngravedIcon({
   );
 }
 
-function Shield({
+function HeartBadge({
   uid,
   density,
   value,
@@ -230,76 +229,32 @@ function Shield({
   className?: string;
   label?: string;
 }) {
-  const plate = "M32 4 L58 16 V36 C58 52 46 60 32 66 C18 60 6 52 6 36 V16 Z";
+  const heart = "M32 58C14 44 6 34 6 22 6 13 13 7 21 7c5 0 8 3 11 7 3-4 6-7 11-7 8 0 15 6 15 15 0 12-8 22-26 36z";
   const numeral = value === undefined || value === "" ? "" : String(value);
   return (
-    <svg className={className} viewBox="0 0 64 70" role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+    <svg className={className} viewBox="0 0 64 66" role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
       <defs>
-        <linearGradient id={`srim-${uid}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#FFF4F2" />
-          <stop offset="32%" stopColor="#FF8A80" />
-          <stop offset="68%" stopColor="#E53935" />
+        <linearGradient id={`hrim-${uid}`} x1="0.1" y1="0" x2="0.9" y2="1">
+          <stop offset="0%" stopColor="#FFF4F0" />
+          <stop offset="34%" stopColor="#FF8A80" />
+          <stop offset="70%" stopColor="#E53935" />
           <stop offset="100%" stopColor="#8E1518" />
         </linearGradient>
-        <linearGradient id={`sface-${uid}`} x1="0.15" y1="0" x2="0.85" y2="1">
-          <stop offset="0%" stopColor="#FF9A92" />
-          <stop offset="42%" stopColor="#F44336" />
+        <linearGradient id={`hface-${uid}`} x1="0.2" y1="0" x2="0.8" y2="1">
+          <stop offset="0%" stopColor="#FFB0A8" />
+          <stop offset="46%" stopColor="#F44336" />
           <stop offset="100%" stopColor="#C62828" />
         </linearGradient>
       </defs>
-      <path d={plate} transform="translate(0 2.2)" fill="rgba(0,0,0,0.38)" />
-      <path d={plate} fill={`url(#srim-${uid})`} />
-      <path d={plate} transform="translate(32 36) scale(0.84) translate(-32 -36)" fill={`url(#sface-${uid})`} />
-      <path d="M16 20 C22 14 28 16 32 12" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity="0.85" />
-      <ellipse cx="24" cy="18" rx="8" ry="3.4" fill="#fff" opacity="0.45" />
-      {density === "detail" && !numeral && (
-        <path d="M32 24c4 0 6 3 6 6 0 5-6 9-6 9s-6-4-6-9c0-3 2-6 6-6z" fill="#FFF6F4" />
+      <path d={heart} transform="translate(0 2)" fill="rgba(0,0,0,0.38)" />
+      <path d={heart} fill={`url(#hrim-${uid})`} />
+      <path d={heart} transform="translate(32 32) scale(0.82) translate(-32 -32)" fill={`url(#hface-${uid})`} />
+      <path d="M18 18c4-6 8-6 10-2" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity="0.8" />
+      <ellipse cx="22" cy="16" rx="7" ry="3" fill="#fff" opacity="0.45" />
+      {density === "detail" && (
+        <path d="M32 16c1 4 1 8 0 14" fill="none" stroke="#7A1218" strokeWidth="1.3" strokeLinecap="round" opacity="0.55" />
       )}
-      {numeral ? (
-        <Numeral value={numeral} x={32} y={40} size={26} fill="#FFF8F6" halo="#7A1218" weight={2.4} />
-      ) : (
-        <path d="M32 26c5 0 8 3.4 8 7.2 0 6-8 11-8 11s-8-5-8-11c0-3.8 3-7.2 8-7.2z" fill="#FFF6F4" />
-      )}
-    </svg>
-  );
-}
-
-function Crescent({
-  uid,
-  value,
-  className,
-  label,
-}: {
-  uid: string;
-  value?: number | string;
-  className?: string;
-  label?: string;
-}) {
-  const numeral = value === undefined || value === "" ? "" : String(value);
-  const outer = "M36 2a30 30 0 1 0 .1 0z M50 12a20 20 0 1 1-.1 0z";
-  const inner = "M36 8a24 24 0 1 0 .1 0z M48 16a16 16 0 1 1-.1 0z";
-  return (
-    <svg className={className} viewBox="0 0 68 64" role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
-      <defs>
-        <linearGradient id={`crim-${uid}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#F7FBFF" />
-          <stop offset="36%" stopColor="#9EBEFF" />
-          <stop offset="100%" stopColor="#1A48A8" />
-        </linearGradient>
-        <linearGradient id={`cface-${uid}`} x1="0.1" y1="0" x2="0.9" y2="1">
-          <stop offset="0%" stopColor="#E4EFFF" />
-          <stop offset="48%" stopColor="#6B9AF4" />
-          <stop offset="100%" stopColor="#2C64D4" />
-        </linearGradient>
-      </defs>
-      <g fillRule="evenodd">
-        <path d={outer} transform="translate(1.4 2)" fill="rgba(0,0,0,0.35)" />
-        <path d={outer} fill={`url(#crim-${uid})`} />
-        <path d={inner} fill={`url(#cface-${uid})`} />
-      </g>
-      <path d="M18 18a12 12 0 0 1 2 14" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" opacity="0.85" />
-      <ellipse cx="16" cy="20" rx="5" ry="2.4" fill="#fff" opacity="0.7" />
-      {numeral && <Numeral value={numeral} x={22} y={36} size={20} fill="#F7FBFF" halo="#14367A" weight={2.2} />}
+      {numeral && <Numeral value={numeral} x={32} y={36} size={22} fill="#FFF8F6" halo="#7A1218" weight={2.2} />}
     </svg>
   );
 }
@@ -396,29 +351,43 @@ function Symbol({
 function Shape({ name, density, tone }: { name: MarkName; density: IconDensity; tone: string }) {
   const detail = density === "detail";
   if (name === "willpower") {
-    return detail ? (
-      <path fill={tone} fillRule="evenodd" d="M32 12c2.4 8 11 10 11 20 0 9-5 16-11 18-6-2-11-9-11-18 0-10 8.6-12 11-20z M32 28c1 2.4 3.2 3.2 3.2 6.2 0 2.4-1.4 4.6-3.2 5.4-1.8-.8-3.2-3-3.2-5.4 0-3 2.2-3.8 3.2-6.2z" />
-    ) : (
-      <path fill={tone} d="M32 12c2.4 8 11 10 11 20 0 9-5 16-11 18-6-2-11-9-11-18 0-10 8.6-12 11-20z" />
+    return (
+      <g fill={tone}>
+        <path d="M14 40C14 22 22 8 36 10c8 1 12 8 10 14l8 5-8 5c2 4 0 10-6 12l-2 12H26l2-10C18 46 14 44 14 40z" />
+        {detail && <circle cx="38" cy="24" r="1.8" fill="#fff6dc" />}
+      </g>
     );
   }
   if (name === "intellect") {
     return (
       <g fill={tone}>
-        <path fillRule="evenodd" d="M32 14a12 12 0 1 0 .1 0z M29 22h2.4v7H29z M34.4 20h2.4v8h-2.4z" />
-        <path d="M30 3h4l-.7 6h-2.6z M10 18l7 2-3.2 5z M54 18l-7 2 3.2 5z M16 8l5.5 4.5-4.5 2.5z M48 8l-5.5 4.5 4.5 2.5z" />
-        <rect x="27" y="36" width="10" height="3.5" rx="1" />
-        <rect x="25" y="40.5" width="14" height="5" rx="1.4" />
+        <path d="M6 16 L30 24 V52 L6 44 Z" />
+        <path d="M58 16 L34 24 V52 L58 44 Z" />
+        {detail && <path d="M14 30h10M40 30h10M14 38h8" fill="none" stroke="#e7fbff" strokeWidth="1.8" strokeLinecap="round" />}
       </g>
     );
   }
   if (name === "combat") {
     return (
-      <path fill={tone} d="M32 4l8 14h-5v8h14v8H35v16h-6V34H15v-8h14v-8h-5z M26 50h12v6H26z" />
+      <g fill={tone}>
+        <rect x="16" y="22" width="11" height="12" rx="5" />
+        <rect x="28" y="14" width="11" height="18" rx="5" />
+        <rect x="40" y="18" width="11" height="14" rx="5" />
+        <path d="M12 30h42c2 12-2 22-12 24H22C10 52 8 42 12 30z" />
+        <path d="M8 36c-6 3-5 13 2 15 5 1 8-3 8-8v-8c0-2-4-2-10 1z" />
+      </g>
     );
   }
   if (name === "agility") {
-    return <path fill={tone} fillRule="evenodd" d="M8 46 L48 8 L60 24 L22 56 Z M26 30l14-8-2 16z M14 42l16-8-4 16z" />;
+    return (
+      <path
+        fill={tone}
+        fillRule={detail ? "evenodd" : "nonzero"}
+        d={detail
+          ? "M22 6h14v20h18c8 0 10 6 10 12v6H26v8h-12v-10c0-4 4-6 8-6V6z M26 12h6v5h-6z"
+          : "M22 6h14v20h18c8 0 10 6 10 12v6H26v8h-12v-10c0-4 4-6 8-6V6z"}
+      />
+    );
   }
   if (name === "wild") {
     return <path fill={tone} d="M32 8l4 16 16-8-8 16 16 2-16 4 8 16-16-8-4 16-4-16-16 8 8-16-16-4 16-2-8-16 16 8z" />;
@@ -506,6 +475,17 @@ function Shape({ name, density, tone }: { name: MarkName; density: IconDensity; 
   if (name === "rogue") {
     return <path fill={tone} fillRule="evenodd" d="M6 26 H58 V36 C48 48 40 42 32 36 C24 42 16 48 6 36 Z M18 30 a6 6 0 1 0 .1 0 M40 30 a6 6 0 1 0 .1 0" />;
   }
+  if (name === "sanity") {
+    return (
+      <g fill={tone}>
+        <path d="M12 34c0-12 6-20 14-20 4 0 6 3 6 6v24c-6 4-14 2-16-4-3-4-4-6-4-6z" />
+        <path d="M52 34c0-12-6-20-14-20-4 0-6 3-6 6v24c6 4 14 2 16-4 3-4 4-6 4-6z" />
+        {detail && (
+          <path d="M18 30c4 3 6 2 8-2M38 28c4 3 6 2 8-1" fill="none" stroke="#d6e6ff" strokeWidth="1.6" strokeLinecap="round" />
+        )}
+      </g>
+    );
+  }
   if (name === "mystic") {
     return <path fill={tone} fillRule="evenodd" d="M4 32 C16 16 48 16 60 32 C48 48 16 48 4 32 Z M32 24 a8 8 0 1 0 .1 0 Z" />;
   }
@@ -567,11 +547,16 @@ function Shape({ name, density, tone }: { name: MarkName; density: IconDensity; 
   }
   if (name === "skull") {
     return (
-      <path
-        fill={tone}
-        fillRule="evenodd"
-        d="M32 8 C16 8 10 20 10 32 V46 H22 V56 H42 V46 H54 V32 C54 20 48 8 32 8 Z M16 26 H28 V40 H16 Z M36 26 H48 V40 H36 Z M28 42 H36 L32 50 Z"
-      />
+      <g>
+        <ellipse cx="22" cy="32" rx="9" ry="10" fill="#b8ff78" />
+        <ellipse cx="44" cy="31" rx="9" ry="10" fill="#d4ff9a" />
+        <path
+          fill={tone}
+          fillRule="evenodd"
+          d="M32 4C14 4 6 18 6 32v10h10v16h8l3-10h10l3 10h8V42h10V32C58 18 50 4 32 4z M12 22h16v18H12z M36 20h16v18H36z M16 44l5 10h5l-3-10z M26 44l4 12h5l-2-12z M36 44l5 11h5l-3-11z"
+        />
+        <path d="M34 6 L24 20 L34 18 L28 32" fill="none" stroke="#eaffc0" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      </g>
     );
   }
   if (name === "cultist") {
@@ -595,7 +580,16 @@ function Shape({ name, density, tone }: { name: MarkName; density: IconDensity; 
     );
   }
   if (name === "autofail") {
-    return <path fill={tone} d="M14 12 H28 L32 20 L36 12 H50 L40 32 L50 52 H36 L32 44 L28 52 H14 L24 32 Z" />;
+    return (
+      <g>
+        <circle cx="34" cy="38" r="16" fill="#12080a" />
+        <ellipse cx="28" cy="32" rx="5" ry="3.2" fill="#5c2428" />
+        <rect x="31" y="22" width="5" height="8" rx="1" fill="#1a0c0e" />
+        <path d="M34 22c4-8 10-8 8-2" fill="none" stroke="#f0c56a" strokeWidth="2.4" strokeLinecap="round" />
+        <circle cx="42" cy="16" r="3.4" fill="#ff9a2a" />
+        <circle cx="42" cy="16" r="1.6" fill="#fff4c8" />
+      </g>
+    );
   }
   if (name === "damage") {
     return <path fill={tone} d="M32 10 C32 10 48 28 48 40 A16 16 0 1 1 16 40 C16 28 32 10 32 10 Z" />;

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ElderGlyph, SkillGlyph, SlotGlyph, TokenChip } from "./glyphs.tsx";
 import { FitText } from "./richtext.tsx";
@@ -83,9 +83,10 @@ export function CardFace({
     state?.hover ? "is-hover" : "",
   ].filter(Boolean).join(" ");
   const density = size === "zoom" || size === "pile" ? "detail" : "small";
+  const tight = size !== "zoom";
   const body = orientation === "landscape"
-    ? <Landscape card={card} lang={lang} compact={compact} tiny={tiny} />
-    : <Portrait card={card} lang={lang} compact={compact} tiny={tiny} />;
+    ? <Landscape card={card} lang={lang} compact={compact} tiny={tiny} tight={tight} />
+    : <Portrait card={card} lang={lang} compact={compact} tiny={tiny} tight={tight} />;
   return (
     <IconDensityProvider density={density}>
     <article className={className} data-card={card.id}>
@@ -102,13 +103,13 @@ export function CardFace({
   );
 }
 
-function Portrait({ card, lang, compact, tiny }: { card: CardView; lang: CardLang; compact: boolean; tiny: boolean }) {
+function Portrait({ card, lang, compact, tiny, tight }: { card: CardView; lang: CardLang; compact: boolean; tiny: boolean; tight: boolean }) {
   return (
     <>
       <header className="ark-name">
         {card.cost !== undefined && <EngravedIcon className="ark-cost" name="resource" value={card.cost} mark={false} />}
-        <span>
-          <strong>{card.unique ? `✦ ${card.name}` : card.name}</strong>
+        <span className="ark-title">
+          <CardName text={card.unique ? `✦ ${card.name}` : card.name} tight={tight} compact={compact} />
           {!tiny && <em>{card.typeLabel}</em>}
         </span>
       </header>
@@ -136,7 +137,7 @@ function Portrait({ card, lang, compact, tiny }: { card: CardView; lang: CardLan
   );
 }
 
-function Landscape({ card, lang, compact, tiny }: { card: CardView; lang: CardLang; compact: boolean; tiny: boolean }) {
+function Landscape({ card, lang, compact, tiny, tight }: { card: CardView; lang: CardLang; compact: boolean; tiny: boolean; tight: boolean }) {
   const artFirst = card.type !== "act";
   return (
     <div className={`ark-split ${artFirst ? "art-first" : "art-second"}`}>
@@ -147,8 +148,8 @@ function Landscape({ card, lang, compact, tiny }: { card: CardView; lang: CardLa
       <div className="ark-side">
         <header className="ark-name">
           {card.cost !== undefined && <EngravedIcon className="ark-cost" name="resource" value={card.cost} mark={false} />}
-          <span>
-            <strong>{card.unique ? `✦ ${card.name}` : card.name}</strong>
+          <span className="ark-title">
+            <CardName text={card.unique ? `✦ ${card.name}` : card.name} tight={tight} compact={compact} />
             {(card.subname || card.typeLabel) && <em>{card.subname || card.typeLabel}</em>}
           </span>
           {card.threshold && (
@@ -232,6 +233,29 @@ function Footer({ card, lang }: { card: CardView; lang: CardLang }) {
       {card.evade !== undefined && <span className="ark-mark" title={skillName("agility", lang)} aria-label={`${skillName("agility", lang)} ${card.evade}`}><EngravedIcon name="agility" value={card.evade} /></span>}
     </footer>
   );
+}
+
+function CardName({ text, tight, compact }: { text: string; tight: boolean; compact: boolean }) {
+  const ref = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || !tight) return;
+    const max = compact ? 11.5 : 13;
+    const min = 9;
+    el.style.whiteSpace = "nowrap";
+    el.style.overflow = "hidden";
+    el.style.textOverflow = "clip";
+    let size = max;
+    el.style.fontSize = `${size}px`;
+    let guard = 0;
+    while (el.scrollWidth > el.clientWidth + 0.5 && size > min && guard < 20) {
+      size -= 0.5;
+      el.style.fontSize = `${size}px`;
+      guard += 1;
+    }
+    if (el.scrollWidth > el.clientWidth + 0.5) el.style.textOverflow = "ellipsis";
+  }, [text, tight, compact]);
+  return <strong ref={ref}>{text}</strong>;
 }
 
 function skillName(skill: string, lang: CardLang): string {

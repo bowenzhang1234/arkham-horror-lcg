@@ -39,6 +39,11 @@ a { color: #e0c27a; }
 .icon-pair .ark-card.size-zoom .ark-stat svg { width: 1.7rem; height: 1.7rem; }
 .icon-pair .ark-card.size-zoom .ark-stat b { font-size: 1.45rem; }
 .icon-page h2, .icon-page h3, .icon-pair h3 { font-family: "Cormorant Garamond", "Noto Serif SC", serif; }
+.focus-row { display: flex; gap: 1.4rem; align-items: flex-end; background: #140e0c; padding: 1rem 1.2rem; border-radius: 12px; }
+.focus-row figure { margin: 0; display: flex; align-items: flex-end; gap: 0.55rem; }
+.focus-row svg, .focus-row .lg svg { width: 120px; height: auto; }
+.focus-row .sm svg { width: 20px; height: auto; }
+.focus-row figcaption { font-size: 0.75rem; color: #f4ead8; }
 .sheet-large, .before-after section div {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));

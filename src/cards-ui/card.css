@@ -50,6 +50,7 @@
 .ark-card.is-unplayable { filter: grayscale(0.9) brightness(0.72); }
 .ark-card.is-hover.is-exhausted { transform: rotate(90deg) translateY(-6px); }
 .ark-name { display: flex; gap: 0.4rem; align-items: flex-start; min-width: 0; }
+.ark-title { min-width: 0; flex: 1 1 auto; }
 .ark-name strong {
   display: block;
   font-family: "Noto Serif SC", "Cormorant Garamond", serif;
@@ -58,8 +59,22 @@
   letter-spacing: 0.01em;
 }
 .ark-card.size-zoom .ark-name strong { font-size: 1.35rem; }
-.ark-card.size-map-mini .ark-name strong { font-size: 0.78rem; }
+.ark-card.size-hand .ark-name,
+.ark-card.size-pile .ark-name,
+.ark-card.size-map-mini .ark-name { gap: 0.2rem; align-items: center; }
+.ark-card.size-hand,
+.ark-card.size-pile,
+.ark-card.size-map-mini { padding: 0.26rem 0.3rem; }
 .ark-name em { display: block; color: color-mix(in srgb, var(--accent) 55%, #f4ead8); font-size: 0.72rem; font-style: normal; }
+.ark-card.size-hand .ark-name em,
+.ark-card.size-pile .ark-name em,
+.ark-card.size-map-mini .ark-name em {
+  font-size: 0.58rem;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .ark-cost, .ark-threshold {
   flex: 0 0 auto;
   width: 2.15rem;
@@ -69,11 +84,13 @@
   box-shadow: none;
 }
 .ark-card.size-zoom .ark-cost, .ark-card.size-zoom .ark-threshold { width: 2.85rem; height: 2.85rem; }
+.ark-card.size-pile .ark-cost, .ark-card.size-pile .ark-threshold { width: 1.45rem; height: 1.45rem; }
 .ark-card.size-hand .ark-cost, .ark-card.size-map-mini .ark-cost,
-.ark-card.size-hand .ark-threshold, .ark-card.size-map-mini .ark-threshold { width: 1.3rem; height: 1.3rem; }
+.ark-card.size-hand .ark-threshold, .ark-card.size-map-mini .ark-threshold { width: 1.05rem; height: 1.05rem; }
 .ark-card.portrait .ark-art { flex: 0 0 57%; height: 57%; }
 .ark-card.portrait.size-hand .ark-art,
-.ark-card.portrait.size-map-mini .ark-art { flex: 1 1 57%; height: auto; }
+.ark-card.portrait.size-pile .ark-art,
+.ark-card.portrait.size-map-mini .ark-art { flex: 0 0 72%; height: 72%; margin-top: 0.08rem; }
 .ark-art {
   position: relative;
   flex: 0 0 57%;
@@ -133,6 +150,15 @@
 .ark-card.size-zoom .ark-skills i svg { width: 1.65rem; height: 1.65rem; }
 .ark-card.size-map-mini .ark-skills i, .ark-card.size-map-mini .ark-skills i svg { width: 0.95rem; height: 0.95rem; }
 .ark-traits { margin: 0.28rem 0 0; color: var(--accent); font-size: 0.72rem; letter-spacing: 0.04em; }
+.ark-card.size-hand .ark-traits,
+.ark-card.size-pile .ark-traits,
+.ark-card.size-map-mini .ark-traits {
+  margin: 0.08rem 0 0;
+  font-size: 0.58rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .ark-parchment {
   margin-top: 0.3rem;
   flex: 1 1 auto;
@@ -154,6 +180,9 @@
 .ark-key svg { display: inline-block; width: 1.05em; height: 1.05em; vertical-align: -0.2em; margin-right: 0.15rem; }
 .ark-flavor { display: block; margin-top: 0.25rem; font-style: italic; color: #5c4632; }
 .ark-foot { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; margin-top: 0.28rem; }
+.ark-card.size-hand .ark-foot,
+.ark-card.size-pile .ark-foot,
+.ark-card.size-map-mini .ark-foot { gap: 0.18rem; margin-top: 0.1rem; }
 .ark-mark, .ark-vital {
   display: inline-flex;
   align-items: center;
@@ -172,8 +201,12 @@
 .ark-mark svg, .ark-vital svg { width: 1.7rem; height: auto; }
 .ark-card.size-zoom .ark-mark svg { width: 2.15rem; }
 .ark-card.size-zoom .ark-vital svg { width: 2.35rem; }
+.ark-card.size-pile .ark-mark svg, .ark-card.size-pile .ark-vital svg { width: 1.35rem; }
 .ark-card.size-hand .ark-mark svg, .ark-card.size-hand .ark-vital svg,
-.ark-card.size-map-mini .ark-mark svg, .ark-card.size-map-mini .ark-vital svg { width: 1.15rem; }
+.ark-card.size-map-mini .ark-mark svg, .ark-card.size-map-mini .ark-vital svg { width: 1.05rem; }
+.ark-card.landscape.size-pile .ark-stat svg { width: 1.6rem; }
+.ark-card.landscape.size-hand .ark-stat svg,
+.ark-card.landscape.size-map-mini .ark-stat svg { width: 1.12rem; }
 .ark-vital.health, .ark-vital.sanity { color: inherit; }
 .ark-badge, .ark-slot-icon {
   display: inline-flex;
@@ -187,6 +220,12 @@
 .ark-badge.sanity { color: #b9c8f5; }
 .ark-split { display: grid; grid-template-columns: 57% minmax(0, 1fr); gap: 0.45rem; height: 100%; min-height: 0; }
 .ark-split.art-second { grid-template-columns: minmax(0, 1fr) 57%; }
+.ark-card.landscape.size-hand .ark-split,
+.ark-card.landscape.size-pile .ark-split,
+.ark-card.landscape.size-map-mini .ark-split { grid-template-columns: 66% minmax(0, 1fr); gap: 0.28rem; }
+.ark-card.landscape.size-hand .ark-split.art-second,
+.ark-card.landscape.size-pile .ark-split.art-second,
+.ark-card.landscape.size-map-mini .ark-split.art-second { grid-template-columns: minmax(0, 1fr) 66%; }
 .ark-split .ark-art { height: 100%; margin-top: 0; flex: none; }
 .ark-split.art-second .ark-art { order: 2; }
 .ark-side { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
