@@ -14,6 +14,7 @@ import { loadLibrary, saveLibrary, type LibraryFile } from "./ui/library.ts";
 import { PileViewer, playerDeckIds, type PileKind } from "./ui/piles.tsx";
 import { GameToken } from "./ui/tokens.tsx";
 import { LocationScene } from "./ui/scene.tsx";
+import { EndScreen } from "./ui/end.tsx";
 
 const SAVE_KEY = "notz-save-v1";
 const LANG_KEY = "notz-lang";
@@ -23,6 +24,7 @@ type Screen = "home" | "setup" | "play" | "upgrade" | "roadmap" | "library";
 interface SaveBlob {
   campaign: CampaignState;
   game: GameState | null;
+  scenarioStart?: CampaignState | null;
 }
 
 function loadLang(): LangMode | null {
@@ -38,6 +40,7 @@ export default function App() {
   const rememberSlots = useCallback((slots: SlotLine[]) => setPlaySlots(slots), []);
   const [screen, setScreen] = useState<Screen>("home");
   const [campaign, setCampaign] = useState<CampaignState | null>(null);
+  const [scenarioStart, setScenarioStart] = useState<CampaignState | null>(null);
   const [game, setGame] = useState<GameState | null>(null);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
@@ -54,7 +57,8 @@ export default function App() {
       const blob = JSON.parse(raw) as SaveBlob;
       setCampaign(blob.campaign);
       setGame(blob.game);
-      if (blob.game && !blob.game.resolution) setScreen("play");
+      if (blob.scenarioStart) setScenarioStart(blob.scenarioStart);
+      if (blob.game) setScreen("play");
     } catch {
       localStorage.removeItem(SAVE_KEY);
     }
@@ -62,8 +66,8 @@ export default function App() {
 
   useEffect(() => {
     if (!campaign) return;
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ campaign, game } satisfies SaveBlob));
-  }, [campaign, game]);
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ campaign, game, scenarioStart } satisfies SaveBlob));
+  }, [campaign, game, scenarioStart]);
 
   function show(text: L10n): string {
     if (lang === "en") return text.en;
@@ -131,6 +135,7 @@ export default function App() {
           onSlots={rememberSlots}
           onCancel={() => setScreen("home")}
           onStart={(next) => {
+            setScenarioStart(next);
             setCampaign(next);
             setGame(createGame({
               campaign: {
@@ -161,7 +166,25 @@ export default function App() {
             setGame(next);
             if (next.resolution && campaign) setCampaign(applyResolution(campaign, next));
           }}
-          onContinue={() => { setGame(null); setCampaign(null); setScreen("home"); }}
+          onContinue={() => { setGame(null); setCampaign(null); setScenarioStart(null); setScreen("home"); }}
+          onRestart={() => {
+            const base = scenarioStart ?? campaign;
+            if (!base) return;
+            setCampaign(base);
+            setGame(createGame({
+              campaign: {
+                difficulty: base.difficulty,
+                investigatorId: base.investigatorId,
+                deck: base.deck,
+                physicalTrauma: base.physicalTrauma,
+                mentalTrauma: base.mentalTrauma,
+                extraTokens: base.extraTokens,
+              },
+              scenarioId: "the-gathering",
+              seed: Date.now() % 100000,
+            }));
+            setScreen("play");
+          }}
         />
       )}
       {screen === "upgrade" && campaign && (
@@ -325,7 +348,7 @@ function Setup({ lang, library, onLibrary, slots, onSlots, onCancel, onStart }: 
   );
 }
 
-function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onContinue }: {
+function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onContinue, onRestart }: {
   lang: LangMode;
   show: (t: L10n) => string;
   game: GameState;
@@ -334,6 +357,7 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
   setPicked: (ids: string[]) => void;
   onCommand: (command: { type: string; ids?: string[]; id?: string; locationId?: string; enemyIid?: string; cardIid?: string; abilityIndex?: number; optionId?: string; assetIid?: string | null }) => void;
   onContinue: () => void;
+  onRestart: () => void;
 }) {
   const player = game.investigators[game.activeId] ?? game.investigators[game.leadId]!;
   const actions = legalActions(game);
@@ -508,17 +532,11 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
           >{lang === "en" ? "End turn" : "结束回合"}</button>
         </div>
       </section>
-      {((game.skillTest && game.skillTest.step !== "commit") || game.pending || game.soak || game.resolution) && (
+      {game.resolution && <EndScreen game={game} lang={lang} onTitle={onContinue} onRestart={onRestart} />}
+      {((game.skillTest && game.skillTest.step !== "commit") || game.pending || game.soak) && !game.resolution && (
         <div className="overlay">
           <div className="modal">
-            {game.resolution ? (
-              <>
-                <h2>{show(game.resolution.title)}</h2>
-                <p>{show(game.resolution.body)}</p>
-                <p>{lang === "en" ? `Experience ${game.resolution.xp}` : `经验 ${game.resolution.xp}`}</p>
-                <button className="primary" onClick={onContinue}>{lang === "en" ? "Back to the title" : "回到标题"}</button>
-              </>
-            ) : game.skillTest ? (
+            {game.skillTest ? (
               <>
                 <h2>{lang === "en" ? "Chaos bag" : "混乱袋"}</h2>
                 <p>

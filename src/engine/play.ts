@@ -138,6 +138,7 @@ function checkDefeat(state: GameState, id: string): void {
   if (player.defeated) return;
   if (player.damage >= stats.health) {
     player.defeated = "damage";
+    player.killed = true;
     say(state, "Defeated by damage.", "因伤害被击败。", "bad");
   } else if (player.horror >= stats.sanity) {
     player.defeated = "horror";
@@ -1111,6 +1112,8 @@ export function apply(state: GameState, command: Command): GameState {
 }
 
 function dispatch(state: GameState, command: Command): void {
+  for (const id of state.order) checkDefeat(state, id);
+  if (state.resolution) return;
   if (command.type === "assign") {
     assignPoint(state, command.assetIid ?? null, (command.id as "damage" | "horror") || "damage");
     return;

@@ -271,6 +271,28 @@ function start(difficulty: Difficulty = "standard") {
 
 void legalActions;
 
+describe("defeat", () => {
+  it("ends the scenario and refuses further actions when damage reaches health", () => {
+    const game = start();
+    game.investigators["01001"]!.damage = 9;
+    const ended = apply(game, { type: "draw" });
+    expect(ended.investigators["01001"]!.killed).toBe(true);
+    expect(ended.resolution?.id).toBe("no-resolution");
+    expect(legalActions(ended)).toEqual([]);
+    const ignored = apply(ended, { type: "draw" });
+    expect(ignored.log.length).toBe(ended.log.length);
+  });
+
+  it("records horror defeat without marking the investigator killed", () => {
+    const game = start();
+    game.investigators["01001"]!.horror = 5;
+    const ended = apply(game, { type: "draw" });
+    expect(ended.investigators["01001"]!.defeated).toBe("horror");
+    expect(ended.investigators["01001"]!.killed).toBe(false);
+    expect(ended.resolution?.id).toBe("no-resolution");
+  });
+});
+
 describe("asset slots", () => {
   it("gives two hands, two arcane slots, and one of each other slot", () => {
     const game = start();
