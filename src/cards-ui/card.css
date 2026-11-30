@@ -315,8 +315,32 @@
   padding: 0 0.55rem;
 }
 .ark-card.landscape.size-hand.type-investigator .ark-hero-side .ark-stats {
-  gap: 2.15rem;
-  padding: 0 0.75rem;
+  gap: 0.7rem;
+  padding: 0 0.85rem;
+}
+.ark-card.landscape.size-hand.type-investigator .ark-hero-side .ark-stat {
+  gap: 0.18rem;
+}
+.ark-card.landscape.size-hand.type-investigator .ark-hero-side .ark-stat svg {
+  width: 44px;
+  height: 44px;
+}
+.ark-stat-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.55rem;
+  height: 1.15rem;
+  padding: 0 0.32rem;
+  border-radius: 999px;
+  background: #140e0c;
+  color: #f7f1e2;
+  border: 1px solid #c9a36a;
+  font-family: Cinzel, "Cormorant Garamond", serif;
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.7);
 }
 .ark-hero-side .ark-stat svg { width: 1.05rem; height: auto; }
 .ark-hero-side .ark-class {

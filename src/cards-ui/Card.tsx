@@ -141,7 +141,7 @@ function Landscape({ card, lang, compact, tiny }: { card: CardView; lang: CardLa
       </div>
       <div className={`ark-side ${compact && card.type === "investigator" ? "ark-hero-side" : ""}`}>
         {compact && card.type === "investigator" ? (
-          <HeroCompact card={card} lang={lang} />
+          <HeroCompact card={card} lang={lang} largeStats={!tiny} />
         ) : (
           <>
             <header className="ark-name">
@@ -285,7 +285,7 @@ function InvestigatorVitals({ card, lang }: { card: CardView; lang: CardLang }) 
   );
 }
 
-function StatLine({ card, lang }: { card: CardView; lang: CardLang }) {
+function StatLine({ card, lang, large = false }: { card: CardView; lang: CardLang; large?: boolean }) {
   if (!card.statLine) return null;
   return (
     <div className="ark-stats">
@@ -293,7 +293,14 @@ function StatLine({ card, lang }: { card: CardView; lang: CardLang }) {
         const name = skillName(stat.skill, lang);
         return (
           <span key={stat.skill} className="ark-stat" title={name} aria-label={`${name} ${stat.value}`}>
-            <EngravedIcon name={stat.skill} value={stat.value} />
+            {large ? (
+              <>
+                <EngravedIcon name={stat.skill} density="detail" />
+                <b className="ark-stat-pill">{stat.value}</b>
+              </>
+            ) : (
+              <EngravedIcon name={stat.skill} value={stat.value} />
+            )}
           </span>
         );
       })}
@@ -306,7 +313,7 @@ const CLASS_LABEL: Record<CardLang, Record<string, string>> = {
   en: { guardian: "Guardian", seeker: "Seeker", rogue: "Rogue", mystic: "Mystic", survivor: "Survivor", neutral: "Neutral", mythos: "Mythos" },
 };
 
-function HeroCompact({ card, lang }: { card: CardView; lang: CardLang }) {
+function HeroCompact({ card, lang, largeStats = false }: { card: CardView; lang: CardLang; largeStats?: boolean }) {
   const heroClass = CLASS_LABEL[lang][card.faction] ?? card.faction;
   const traits = card.traits ? card.traits.split(" · ").filter(Boolean) : [];
   return (
@@ -320,7 +327,7 @@ function HeroCompact({ card, lang }: { card: CardView; lang: CardLang }) {
         </header>
         {card.subname && <p className="ark-role">{card.subname}</p>}
       </div>
-      <StatLine card={card} lang={lang} />
+      <StatLine card={card} lang={lang} large={largeStats} />
       <p className="ark-class">
         {[heroClass, ...traits].map((part, index) => (
           <span key={part}>{index > 0 && <i className="ark-class-sep">·</i>}{part}</span>
