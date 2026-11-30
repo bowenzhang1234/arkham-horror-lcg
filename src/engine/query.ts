@@ -1,5 +1,5 @@
 import type { CardDef, CardInst, GameState, InvState, Skill, SkillTestState } from "./model.ts";
-import { mustCard } from "./registry.ts";
+import { getScenario, mustCard } from "./registry.ts";
 
 export function cardDef(instOrId: CardInst | string): CardDef {
   const id = typeof instOrId === "string" ? instOrId : instOrId.defId;
@@ -156,4 +156,44 @@ export function canEnter(state: GameState, locationId: string): boolean {
   const stats = cardDef(locationId).location;
   if (stats?.blockedUntilRevealed && !place.revealed) return false;
   return true;
+}
+
+export interface TestBreakdown {
+  printed: number;
+  committed: number;
+  modifier: number;
+  total: number;
+  difficulty: number;
+  success: boolean;
+  autoFail: boolean;
+  autoSuccess: boolean;
+}
+
+export function explainTest(state: GameState): TestBreakdown | null {
+  const test = state.skillTest;
+  if (!test?.token) return null;
+  const printed = skillValue(state, test.investigatorId, test.skill) + (test.context.bonus ?? 0);
+  const committed = test.base - printed;
+  const token = test.token;
+  const scenario = getScenario(state.scenarioId);
+  const player = inv(state, test.investigatorId);
+  const necronomicon = player.threat.some((iid) => cardDef(state.cards[iid]!).constants?.some((mod) => mod.elderIsAutofail));
+  let autoFail = token.kind === "autofail" || (token.kind === "elderSign" && necronomicon);
+  let modifier = test.success !== undefined ? test.modifier : 0;
+  let autoSuccess = test.autoSuccess;
+  if (test.success === undefined) {
+    if (token.kind === "number") modifier = token.value;
+    else if (token.kind === "elderSign" && !autoFail) {
+      const elder = mustCard(test.investigatorId).investigator!.elder;
+      if (elder === "clues") modifier = state.locations[player.locationId]?.clues ?? 0;
+      if (elder === "horror") modifier = player.horror;
+      if (elder === "skids") modifier = 2;
+      if (elder === "wendy" && player.play.some((iid) => state.cards[iid]?.defId === "01014")) autoSuccess = true;
+    } else if (token.kind !== "autofail" && token.kind !== "elderSign") {
+      modifier = scenario.tokenModifier(state, token.kind, test.investigatorId).modifier;
+    }
+  }
+  const total = printed + committed + modifier;
+  const success = test.success ?? (autoSuccess || (!autoFail && total >= test.difficulty));
+  return { printed, committed, modifier, total, difficulty: test.difficulty, success, autoFail, autoSuccess };
 }

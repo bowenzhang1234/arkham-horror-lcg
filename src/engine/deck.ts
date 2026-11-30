@@ -78,6 +78,14 @@ export function validateDeck(investigatorId: string, slots: SlotLine[]): DeckIss
   return issues;
 }
 
+export function deckAllows(investigatorId: string, cardId: string): boolean {
+  const card = getCard(cardId);
+  const investigator = getCard(investigatorId);
+  if (!card || !investigator?.investigator) return false;
+  if (card.deckOnly && card.deckOnly !== investigatorId) return false;
+  return allowed(card, investigator.investigator.options);
+}
+
 function allowed(card: CardDef, options: { factions: Faction[]; min: number; max: number }[]): boolean {
   if (card.basicWeakness || card.signature || card.story || !card.countsTowardDeckSize) return true;
   const level = card.level ?? 0;

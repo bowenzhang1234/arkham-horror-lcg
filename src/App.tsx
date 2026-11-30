@@ -1,32 +1,39 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { ROADMAP } from "./content/roadmap.ts";
 import { collection, newCampaign, parseDeckJson, upgradeCost, validateDeck, type SlotLine } from "./engine/deck.ts";
 import type { CampaignState, CardInst, Difficulty, GameState, L10n, LangMode } from "./engine/model.ts";
 import { apply, createGame, legalActions, type LegalAction } from "./engine/play.ts";
 import { applyResolution } from "./engine/progress.ts";
 import { cardDef } from "./engine/query.ts";
-import { allDecks, getCampaign, mustCard } from "./engine/registry.ts";
-import { tokenLabel } from "./engine/chaos.ts";
+import { getCampaign, mustCard } from "./engine/registry.ts";
 import { traitLine } from "./ui/copy.ts";
 import { CardImage } from "./ui/art.tsx";
+import { BagContents, ChaosDraw, SkillMath } from "./ui/chaos.tsx";
+import { DeckPicker, LibraryScreen } from "./ui/collection.tsx";
+import { loadLibrary, saveLibrary, type LibraryFile } from "./ui/library.ts";
+import { PileViewer, type PileKind } from "./ui/piles.tsx";
 
 const SAVE_KEY = "notz-save-v1";
 const LANG_KEY = "notz-lang";
 
-type Screen = "home" | "setup" | "play" | "upgrade" | "roadmap";
+type Screen = "home" | "setup" | "play" | "upgrade" | "roadmap" | "library";
 
 interface SaveBlob {
   campaign: CampaignState;
   game: GameState | null;
 }
 
-function loadLang(): LangMode {
+function loadLang(): LangMode | null {
   const stored = localStorage.getItem(LANG_KEY);
-  return stored === "en" || stored === "zh" || stored === "both" ? stored : "both";
+  return stored === "en" || stored === "zh" ? stored : null;
 }
 
 export default function App() {
-  const [lang, setLang] = useState<LangMode>(loadLang);
+  const [lang, setLang] = useState<LangMode | null>(loadLang);
+  const [library, setLibrary] = useState<LibraryFile>(() => loadLibrary());
+  const [playSlots, setPlaySlots] = useState<SlotLine[] | null>(null);
+  const [browseZoom, setBrowseZoom] = useState<string | null>(null);
+  const rememberSlots = useCallback((slots: SlotLine[]) => setPlaySlots(slots), []);
   const [screen, setScreen] = useState<Screen>("home");
   const [campaign, setCampaign] = useState<CampaignState | null>(null);
   const [game, setGame] = useState<GameState | null>(null);
@@ -34,8 +41,9 @@ export default function App() {
   const [picked, setPicked] = useState<string[]>([]);
 
   useEffect(() => {
-    localStorage.setItem(LANG_KEY, lang);
+    if (lang) localStorage.setItem(LANG_KEY, lang);
   }, [lang]);
+  useEffect(() => { saveLibrary(library); }, [library]);
 
   useEffect(() => {
     const raw = localStorage.getItem(SAVE_KEY);
@@ -61,6 +69,22 @@ export default function App() {
     return text.zh;
   }
 
+  if (!lang) {
+    return (
+      <div className="shell">
+        <main className="language-gate">
+          <h2>选择语言 / Choose a language</h2>
+          <p>卡牌、按钮和记录只会使用你选中的一种语言。</p>
+          <p className="en">Cards, buttons, and the log use only the language you pick.</p>
+          <div className="actions">
+            <button className="primary" onClick={() => setLang("zh")}>中文</button>
+            <button className="primary" onClick={() => setLang("en")}>English</button>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="shell">
       <header className="topbar">
@@ -72,9 +96,10 @@ export default function App() {
           </div>
         </div>
         <div className="lang">
-          {(["both", "zh", "en"] as const).map((mode) => (
+          <button onClick={() => setScreen("library")}>{lang === "en" ? "Collection" : "收藏"}</button>
+          {(["zh", "en"] as const).map((mode) => (
             <button key={mode} aria-pressed={lang === mode} onClick={() => setLang(mode)}>
-              {mode === "both" ? "中 / EN" : mode === "zh" ? "中文" : "English"}
+              {mode === "zh" ? "中文" : "English"}
             </button>
           ))}
           {game && screen === "play" && (
@@ -88,13 +113,20 @@ export default function App() {
           show={show}
           canResume={!!campaign}
           onNew={() => setScreen("setup")}
+          onLibrary={() => setScreen("library")}
           onResume={() => setScreen(game && !game.resolution ? "play" : campaign ? "upgrade" : "home")}
         />
+      )}
+      {screen === "library" && (
+        <LibraryScreen lang={lang} show={show} library={library} onClose={() => setScreen("home")} onZoom={setBrowseZoom} />
       )}
       {screen === "setup" && (
         <Setup
           lang={lang}
-          show={show}
+          library={library}
+          onLibrary={setLibrary}
+          slots={playSlots}
+          onSlots={rememberSlots}
           onCancel={() => setScreen("home")}
           onStart={(next) => {
             setCampaign(next);
@@ -158,11 +190,12 @@ export default function App() {
         />
       )}
       {screen === "roadmap" && campaign && <RoadmapView lang={lang} show={show} campaign={campaign} onHome={() => setScreen("home")} />}
+      {browseZoom && screen !== "play" && <CardZoom code={browseZoom} lang={lang} onLeave={() => setBrowseZoom(null)} />}
     </div>
   );
 }
 
-function Home({ lang, show, canResume, onNew, onResume }: { lang: LangMode; show: (t: L10n) => string; canResume: boolean; onNew: () => void; onResume: () => void }) {
+function Home({ lang, show, canResume, onNew, onResume, onLibrary }: { lang: LangMode; show: (t: L10n) => string; canResume: boolean; onNew: () => void; onResume: () => void; onLibrary: () => void }) {
   return (
     <main className="home">
       <section className="hero">
@@ -171,13 +204,11 @@ function Home({ lang, show, canResume, onNew, onResume }: { lang: LangMode; show
           <div className="kicker">{lang === "en" ? "Arkham, 1925" : "阿卡姆，1925"}</div>
           <h2>{lang === "en" ? "The door is gone." : "门消失了。"}</h2>
           <p className="lede">
-            {lang === "both"
-              ? "你被关在自己的书房里。地板下有东西在挖，客厅方向传来咏唱。这是一局可存档的单人战役，从《聚集于此》打到结局。"
-              : show({ en: "You are locked in your own study. Something is digging under the floor, and a chant rises from the parlor. This is a saved single-investigator campaign, played from The Gathering through to a resolution.", zh: "你被关在自己的书房里。地板下有东西在挖，客厅方向传来咏唱。这是一局可存档的单人战役，从《聚集于此》打到结局。" })}
+            {show({ en: "You are locked in your own study. Something is digging under the floor, and a chant rises from the parlor. Play The Gathering through to a resolution.", zh: "你被关在自己的书房里。地板下有东西在挖，客厅方向传来咏唱。从《聚集于此》打到一个结局。" })}
           </p>
-          {lang === "both" && <p className="en">A saved solo campaign. Play The Gathering through to a resolution.</p>}
           <div className="actions">
             <button className="primary" onClick={onNew}>{lang === "en" ? "Begin the campaign" : "开始剧本"}</button>
+            <button onClick={onLibrary}>{lang === "en" ? "Card collection" : "卡牌收藏"}</button>
             {canResume && <button onClick={onResume}>{lang === "en" ? "Resume" : "继续"}</button>}
           </div>
         </div>
@@ -207,16 +238,22 @@ function Home({ lang, show, canResume, onNew, onResume }: { lang: LangMode; show
   );
 }
 
-function Setup({ lang, show, onCancel, onStart }: { lang: LangMode; show: (t: L10n) => string; onCancel: () => void; onStart: (c: CampaignState) => void }) {
+function Setup({ lang, library, onLibrary, slots, onSlots, onCancel, onStart }: {
+  lang: LangMode;
+  library: LibraryFile;
+  onLibrary: (file: LibraryFile) => void;
+  slots: SlotLine[] | null;
+  onSlots: (slots: SlotLine[]) => void;
+  onCancel: () => void;
+  onStart: (c: CampaignState) => void;
+}) {
   const investigators = ["01001", "01002", "01003", "01004", "01005"];
   const [who, setWho] = useState("01001");
   const [difficulty, setDifficulty] = useState<Difficulty>("standard");
-  const decks = allDecks().filter((deck) => deck.investigatorId === who);
-  const [deckId, setDeckId] = useState(decks[0]?.id ?? "");
   const [raw, setRaw] = useState("");
   const [issues, setIssues] = useState<string[]>([]);
-  const chosen = decks.find((deck) => deck.id === deckId) ?? decks[0];
-  const ready = Boolean(who && difficulty && chosen);
+  const [bagOpen, setBagOpen] = useState(false);
+  const ready = Boolean(who && difficulty && slots && slots.length > 0);
 
   function begin(slots: SlotLine[], investigatorId = who) {
     const problems = validateDeck(investigatorId, slots);
@@ -236,15 +273,9 @@ function Setup({ lang, show, onCancel, onStart }: { lang: LangMode; show: (t: L1
             const card = mustCard(id);
             const stats = card.investigator!;
             return (
-              <button key={id} className="pick" aria-pressed={who === id} onClick={() => {
-                setWho(id);
-                const next = allDecks().find((deck) => deck.investigatorId === id);
-                if (next) setDeckId(next.id);
-                setIssues([]);
-              }}>
-                <CardImage code={id} alt={card.name.en} className="pick-art" />
-                <strong className="zh">{card.name.zh}</strong>
-                {lang !== "zh" && <div className="en">{card.name.en}</div>}
+              <button key={id} className="pick" aria-pressed={who === id} onClick={() => { setWho(id); setIssues([]); }}>
+                <CardImage code={id} alt={lang === "en" ? card.name.en : card.name.zh} className={lang === "zh" ? "pick-art crop" : "pick-art"} />
+                <strong>{lang === "en" ? card.name.en : card.name.zh}</strong>
                 <div className="statline">
                   <span>{stats.skills.willpower}</span>
                   <span>{stats.skills.intellect}</span>
@@ -263,12 +294,9 @@ function Setup({ lang, show, onCancel, onStart }: { lang: LangMode; show: (t: L1
             </button>
           ))}
         </div>
-        <div className="row">
-          {decks.map((deck) => (
-            <button key={deck.id} aria-pressed={chosen?.id === deck.id} onClick={() => setDeckId(deck.id)}>{show(deck.name)}</button>
-          ))}
-        </div>
-        <p className="hint">{chosen ? show(chosen.note) : ""}</p>
+        <DeckPicker lang={lang} investigatorId={who} library={library} onLibrary={onLibrary} onSlots={onSlots} />
+        <button type="button" onClick={() => setBagOpen(true)}>{lang === "en" ? "Chaos bag" : "混乱袋"}</button>
+        {bagOpen && <BagContents difficulty={difficulty} lang={lang} onClose={() => setBagOpen(false)} />}
         <label>
           {lang === "en" ? "Or paste a deck JSON (ArkhamDB slots or { investigator, cards })." : "或粘贴牌组 JSON（ArkhamDB slots，或 { investigator, cards }）。"}
           <textarea value={raw} onChange={(event) => setRaw(event.target.value)} placeholder='{"investigator_code":"01001","slots":{"01016":1}}' />
@@ -277,7 +305,7 @@ function Setup({ lang, show, onCancel, onStart }: { lang: LangMode; show: (t: L1
       <div className="start-bar">
         {issues.length > 0 && <ul className="issues">{issues.map((issue) => <li key={issue}>{issue}</li>)}</ul>}
         <div className="actions">
-          <button className="primary start-game" disabled={!ready} onClick={() => begin(chosen?.cards ?? [])}>
+          <button className="primary start-game" disabled={!ready} onClick={() => begin(slots ?? [])}>
             {lang === "en" ? "Start game" : "开始游戏"}
           </button>
           <button onClick={() => {
@@ -310,6 +338,8 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
   const phase = phaseLabel(game.phase, lang);
   const engaged = player.engaged.length > 0;
   const [zoom, setZoom] = useState<string | null>(null);
+  const [pile, setPile] = useState<PileKind | null>(null);
+  const [bagOpen, setBagOpen] = useState(false);
 
   function toggle(iid: string) {
     setPicked(picked.includes(iid) ? picked.filter((id) => id !== iid) : [...picked, iid]);
@@ -318,9 +348,13 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
   return (
     <main className="table">
       <section className="panel investigator-panel">
-        <CardImage code={player.id} alt={mustCard(player.id).name.en} className="portrait" />
-        <h2 className="zh">{mustCard(player.id).name.zh}</h2>
-        {lang !== "zh" && <div className="en">{mustCard(player.id).name.en}</div>}
+        <CardImage code={player.id} alt={lang === "en" ? mustCard(player.id).name.en : mustCard(player.id).name.zh} className={lang === "zh" ? "portrait crop" : "portrait"} />
+        <h2>{lang === "en" ? mustCard(player.id).name.en : mustCard(player.id).name.zh}</h2>
+        <div className="pile-buttons">
+          <button onClick={() => setPile("deck")}>{lang === "en" ? "Deck" : "牌库"} {player.deck.length}</button>
+          <button onClick={() => setPile("discard")}>{lang === "en" ? "Discard" : "弃牌堆"} {player.discard.length}</button>
+          <button onClick={() => setPile("encounterDiscard")}>{lang === "en" ? "Encounter discard" : "遭遇弃牌"} {game.encounterDiscard.length}</button>
+        </div>
         <div className="token-row">
           <span className="token-pill"><i className="dot resource" /> {player.resources}</span>
           <span className="token-pill"><i className="dot clue" /> {player.clues}</span>
@@ -349,6 +383,7 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
             <h2>{show(game.scenarioName)}</h2>
           </div>
           <strong>{phase}</strong>
+          <button onClick={() => setBagOpen(true)}>{lang === "en" ? "Chaos bag" : "混乱袋"}</button>
         </div>
         <div className="map-wrap">
           <HouseLinks game={game} />
@@ -374,11 +409,11 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
         </div>
       </section>
       <aside className="side">
-        <StoryCard id={game.agenda[game.agendaIndex] ?? "01105"} kicker={lang === "en" ? "Agenda" : "密谋"} lang={lang} show={show} extra={<span className="token-pill"><i className="dot doom" /> {game.doom}/{mustCard(game.agenda[game.agendaIndex] ?? "01105").agendaDoom}</span>} />
-        <StoryCard id={game.act[game.actIndex] ?? "01108"} kicker={lang === "en" ? "Act" : "场景"} lang={lang} show={show} />
+        <StoryCard id={game.agenda[game.agendaIndex] ?? "01105"} kicker={lang === "en" ? "Agenda" : "密谋"} show={show} extra={<span className="token-pill"><i className="dot doom" /> {game.doom}/{mustCard(game.agenda[game.agendaIndex] ?? "01105").agendaDoom}</span>} />
+        <StoryCard id={game.act[game.actIndex] ?? "01108"} kicker={lang === "en" ? "Act" : "场景"} show={show} />
         <div className="panel log">
           {[...game.log].slice(-12).reverse().map((entry) => (
-            <div key={entry.id} className={entry.tone}>{lang === "en" ? entry.en : entry.zh}{lang === "both" ? <span className="en"> {entry.en}</span> : null}</div>
+            <div key={entry.id} className={entry.tone}>{lang === "en" ? entry.en : entry.zh}</div>
           ))}
         </div>
         {rulesOpen && <div className="panel hint">{show(game.rules)}</div>}
@@ -421,11 +456,8 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
                 <p>
                   {skillName(game.skillTest.skill, lang)} {game.skillTest.base >= 0 ? game.skillTest.base : ""} vs {game.skillTest.difficulty}
                 </p>
-                {game.skillTest.token && (
-                  <div className={`token token-${game.skillTest.token.kind}`} key={game.skillTest.token.id}>
-                    {tokenLabel(game.skillTest.token, lang === "en" ? "en" : "zh")}
-                  </div>
-                )}
+                {game.skillTest.token && <ChaosDraw token={game.skillTest.token} lang={lang} />}
+                <SkillMath game={game} lang={lang} />
                 <div className="choices">
                   {actions.map((action) => (
                     <button key={commandKey(action)} className="primary" onClick={() => { onCommand(action.command.type === "commit" ? { ...action.command, ids: picked } : action.command); setPicked([]); }}>
@@ -447,7 +479,9 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
           </div>
         </div>
       )}
-    {zoom && <CardZoom code={zoom} lang={lang} onLeave={() => setZoom(null)} />}
+    {pile && <PileViewer kind={pile} game={game} lang={lang} onClose={() => setPile(null)} onZoom={setZoom} />}
+      {bagOpen && <BagContents difficulty={game.difficulty} live={game.chaosBag} lang={lang} onClose={() => setBagOpen(false)} />}
+      {zoom && <CardZoom code={zoom} lang={lang} onLeave={() => setZoom(null)} />}
     </main>
   );
 }
@@ -496,7 +530,6 @@ function LocationTile({ id, game, lang, show, legal }: { id: string; game: GameS
       <div className="veil" />
       <div className="tile-body">
         <strong>{show(def.name)}</strong>
-        {lang === "both" && <div className="en">{def.name.en}</div>}
         <div className="tokens">
           {here && <span className="mini">{lang === "en" ? "You" : "你"}</span>}
           {enemies.map((enemy) => {
@@ -525,6 +558,8 @@ function LocationTile({ id, game, lang, show, legal }: { id: string; game: GameS
 function CardFace({ defId, lang, selected, legal, onClick, onZoom }: { defId: string; lang: LangMode; selected?: boolean; legal?: boolean; onClick?: () => void; onZoom?: (code: string | null) => void }) {
   const def = mustCard(defId);
   const traits = traitLine(def.traits, lang);
+  const name = lang === "en" ? def.name.en : def.name.zh;
+  const text = lang === "en" ? def.text.en : def.text.zh;
   const icons = Object.entries(def.icons).flatMap(([skill, count]) => Array.from({ length: count ?? 0 }, () => skill));
   return (
     <article
@@ -535,40 +570,58 @@ function CardFace({ defId, lang, selected, legal, onClick, onZoom }: { defId: st
     >
       <div className="card-top">
         {def.cost !== undefined && <div className="cost">{def.cost}</div>}
-        <div className="card-names">
-          {(lang === "zh" || lang === "both") && <div className="zh">{def.name.zh}</div>}
-          {(lang === "en" || lang === "both") && <div className="en">{def.name.en}</div>}
-        </div>
+        <div className="card-names"><div className={lang === "zh" ? "zh" : "en"}>{name}</div></div>
       </div>
       <div className="art-window">
-        <CardImage code={defId} alt={def.name.en} />
+        <CardImage code={defId} alt={name} />
       </div>
-      <div className="type-line">{lang === "en" ? traits.en : traits.zh}</div>
-      <div className="textbox">
-        {(lang === "zh" || lang === "both") && <span className="zh">{def.text.zh}</span>}
-        {(lang === "en" || lang === "both") && <span className="en">{def.text.en}</span>}
-      </div>
-      {icons.length > 0 && <div className="skill-row">{icons.map((skill, index) => <span className="skill-pip" key={`${skill}-${index}`}>{skill === "wild" ? "★" : skill.slice(0, 3)}</span>)}</div>}
+      <div className="type-line">{traits}</div>
+      <div className="textbox"><span>{text}</span></div>
+      {icons.length > 0 && <div className="skill-row">{icons.map((skill, index) => <span className="skill-pip" key={`${skill}-${index}`}>{pipLabel(skill, lang)}</span>)}</div>}
     </article>
   );
 }
 
 function CardZoom({ code, lang, onLeave }: { code: string; lang: LangMode; onLeave: () => void }) {
   const def = mustCard(code);
+  const name = lang === "en" ? def.name.en : def.name.zh;
+  const text = lang === "en" ? def.text.en : def.text.zh;
+  if (lang === "zh") {
+    return (
+      <div className="zoom-layer zh-zoom" onMouseLeave={onLeave}>
+        <article className={`playing-card zoom-frame ${def.faction}`}>
+          <div className="card-top"><div className="card-names"><div className="zh">{name}</div></div></div>
+          <div className="art-window tall"><CardImage code={code} alt={name} /></div>
+          <div className="type-line">{traitLine(def.traits, lang)}</div>
+          <div className="textbox open"><span className="zh">{text}</span></div>
+        </article>
+      </div>
+    );
+  }
   return (
-    <div className="zoom-layer" style={{ right: 24, bottom: 180 }} onMouseLeave={onLeave}>
-      <CardImage code={code} alt={def.name.en} className="zoom-card" />
+    <div className="zoom-layer" onMouseLeave={onLeave}>
+      <CardImage code={code} alt={name} className="zoom-card" />
       <div className="zoom-copy">
-        <strong className="zh">{def.name.zh}</strong>
-        <div className="en">{def.name.en}</div>
-        <p>{lang === "en" ? def.text.en : def.text.zh}</p>
-        {lang === "both" && <p className="en">{def.text.en}</p>}
+        <strong>{name}</strong>
+        <p>{text}</p>
       </div>
     </div>
   );
 }
 
-function StoryCard({ id, kicker, lang, show, extra }: { id: string; kicker: string; lang: LangMode; show: (t: L10n) => string; extra?: ReactNode }) {
+function pipLabel(skill: string, lang: LangMode): string {
+  const map: Record<string, [string, string]> = {
+    willpower: ["Will", "意志"],
+    intellect: ["Int", "智力"],
+    combat: ["Com", "战斗"],
+    agility: ["Agi", "敏捷"],
+    wild: ["Wild", "万用"],
+  };
+  const pair = map[skill] ?? [skill, skill];
+  return lang === "en" ? pair[0] : pair[1];
+}
+
+function StoryCard({ id, kicker, show, extra }: { id: string; kicker: string; show: (t: L10n) => string; extra?: ReactNode }) {
   const def = mustCard(id);
   return (
     <div className={`panel ${kicker === "Act" || kicker === "场景" ? "act" : "agenda"}`}>
@@ -578,7 +631,6 @@ function StoryCard({ id, kicker, lang, show, extra }: { id: string; kicker: stri
         <strong>{show(def.name)}</strong>
         {extra}
         <p>{show(def.text)}</p>
-        {lang === "both" && <p className="en">{def.text.en}</p>}
       </div>
     </div>
   );

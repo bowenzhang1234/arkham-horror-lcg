@@ -54,6 +54,26 @@ export function tokenLabel(token: ChaosToken, lang: "en" | "zh"): string {
   return names[token.kind][lang];
 }
 
+export interface BagFace {
+  kind: TokenKind;
+  value: number;
+  count: number;
+}
+
+export function referenceBag(difficulty: Difficulty, extra: TokenKind[] = []): BagFace[] {
+  const map = new Map<string, BagFace>();
+  const add = (kind: TokenKind, value: number) => {
+    const key = `${kind}:${value}`;
+    const face = map.get(key) ?? { kind, value, count: 0 };
+    face.count += 1;
+    map.set(key, face);
+  };
+  for (const value of NUMBER_TOKENS[difficulty]) add("number", value);
+  for (const kind of SYMBOLS) add(kind, 0);
+  for (const kind of extra) add(kind, 0);
+  return [...map.values()];
+}
+
 export function bagSummary(difficulty: Difficulty): string {
   const nums = NUMBER_TOKENS[difficulty].map((n) => (n > 0 ? `+${n}` : `${n}`)).join(", ");
   return `${nums}, skull, skull, cultist, tablet, autofail, elder sign`;

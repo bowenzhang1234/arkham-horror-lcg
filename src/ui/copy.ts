@@ -1,5 +1,3 @@
-import type { L10n } from "../engine/model.ts";
-
 export const TRAIT_ZH: Record<string, string> = {
   Agency: "特工",
   Ally: "盟友",
@@ -57,10 +55,7 @@ export const TRAIT_ZH: Record<string, string> = {
   Yithian: "伊斯",
 };
 
-export function traitLine(traits: string[], mode: "en" | "zh" | "both"): L10n {
-  const en = traits.join(" · ");
-  const zh = traits.map((trait) => TRAIT_ZH[trait] ?? trait).join(" · ");
-  if (mode === "en") return { en, zh: en };
-  if (mode === "zh") return { en: zh, zh };
-  return { en, zh };
+export function traitLine(traits: string[], mode: "en" | "zh"): string {
+  if (mode === "en") return traits.join(" · ");
+  return traits.map((trait) => TRAIT_ZH[trait] ?? trait).join(" · ");
 }

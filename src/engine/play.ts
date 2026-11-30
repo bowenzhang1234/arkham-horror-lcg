@@ -1553,16 +1553,17 @@ function activate(state: GameState, player: InvState, iid: string, index: number
     }
   } else if (ability.effect === "searchTop") {
     const n = Number(ability.params?.n ?? 3);
-    const top = player.deck.slice(-n);
-    const found = top[0];
-    if (found) {
-      removeFrom(player.deck, found);
-      player.hand.push(found);
+    const top = player.deck.slice(-n).reverse();
+    if (!top.length) {
+      say(state, "The deck has no cards to look at.", "牌库里没有可检视的牌。");
+      return;
     }
-    const shuffled = shuffle(player.deck, state.rng);
-    state.rng = shuffled.rng;
-    player.deck = shuffled.items;
-    say(state, "You search the top of your deck.", "你检视了牌库顶。");
+    state.flags.lookTop = top.length;
+    state.pending = {
+      id: "searchTop",
+      prompt: tx(`The top ${top.length} cards, in order. Draw one. The rest are shuffled.`, `牌库顶${top.length}张，按真实顺序。抽走1张，其余洗回。`),
+      options: top.map((cardId) => ({ id: cardId, label: cardDef(state.cards[cardId]!).name })),
+    };
   }
   if ((card.tokens[cardDef(card).uses?.type ?? ""] ?? 1) <= 0 && cardDef(card).abilities.some((item) => item.effect === "discardIfEmpty")) {
     removeFrom(player.play, iid);
@@ -1598,6 +1599,19 @@ function endTurn(state: GameState): void {
 
 function resolveChoice(state: GameState, id: string, optionId: string): void {
   const player = inv(state);
+  if (id === "searchTop") {
+    if (player.deck.includes(optionId)) {
+      removeFrom(player.deck, optionId);
+      player.hand.push(optionId);
+      const drawn = cardDef(state.cards[optionId]!);
+      say(state, `You draw ${drawn.name.en} from the top cards.`, `你从牌库顶抽到${drawn.name.zh}。`, "good");
+    }
+    const shuffled = shuffle(player.deck, state.rng);
+    state.rng = shuffled.rng;
+    player.deck = shuffled.items;
+    state.flags.lookTop = 0;
+    return;
+  }
   if (id === "spendAct") {
     if (optionId === "yes") spendAct(state);
     nextRound(state);

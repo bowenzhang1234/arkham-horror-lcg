@@ -8,7 +8,7 @@ export type Faction =
   | "neutral"
   | "mythos";
 export type Difficulty = "easy" | "standard" | "hard" | "expert";
-export type LangMode = "both" | "zh" | "en";
+export type LangMode = "zh" | "en";
 export type CardType =
   | "investigator"
   | "asset"

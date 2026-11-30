@@ -33,7 +33,7 @@ You can also paste a deck list:
 
 `{ "investigator": "01001", "cards": [{ "code": "01086", "quantity": 2 }] }` is accepted too. The list is checked against that investigator’s deckbuilding options, deck size, required cards, one basic weakness, deck limits, and Revised Core quantities.
 
-The table defaults to **both** languages: Simplified Chinese above, English beneath. The header switches to Chinese only or English only. Names and traits use the ArkhamDB `zh-cn` locale (the Simplified Chinese community translation of the core encounter and player cards). Ability sentences are paraphrases in both languages, not a transcription of the printed cards. The thirteen extra player cards that the Revised Core added from later products were not in that locale file; their Chinese titles are careful translations and are marked as such by living only in `src/content/playerCards.ts`.
+The first visit asks for Chinese or English. That choice is remembered in `localStorage` and can be changed from the header. The whole table, including card names, traits, rules text, the log, and pile viewers, uses only the selected language. Card data still stores both languages. Official card images are the English printings; in Chinese, the zoom panel is a Chinese text card with the illustration cropped in, and it does not add an English subtitle. Names and traits use the ArkhamDB `zh-cn` locale. Ability sentences are paraphrases. The thirteen extra Revised Core cards that were not in that locale file use careful Chinese titles in `src/content/playerCards.ts`.
 
 ## Chaos bag
 

@@ -278,6 +278,54 @@ button.hot { border-color: #e0c27a; background: rgba(224, 194, 122, 0.16); color
 .choices { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.8rem; }
 .choices button { text-align: left; border-radius: 12px; }
 
+.language-gate { margin: auto; text-align: center; display: grid; gap: 0.8rem; justify-items: center; padding: 3rem 1rem; }
+.language-gate .en { color: var(--mist); }
+.pick-art.crop, .portrait.crop { height: 168px; object-fit: cover; object-position: center 16%; }
+.nameplate { background: rgba(8, 6, 10, 0.82); padding: 0.15rem 0.4rem; border-radius: 6px; }
+.pile-buttons { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.4rem 0 0.6rem; }
+.pile-buttons button { border-radius: 10px; padding: 0.35rem 0.55rem; }
+.pile-overlay { z-index: 30; }
+.pile-modal, .bag-modal { width: min(880px, 100%); max-height: min(86vh, 900px); overflow: auto; }
+.pile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 0.55rem; }
+.pile-card { position: relative; background: #1a140f; border-radius: 10px; overflow: hidden; color: #f6edd8; text-align: left; }
+.pile-card img { width: 100%; height: 92px; object-fit: cover; object-position: center 24%; display: block; }
+.pile-card strong { display: block; padding: 0.3rem 0.4rem 0.45rem; font-size: 0.78rem; }
+.pile-badge { position: absolute; top: 0.3rem; left: 0.3rem; background: rgba(0,0,0,0.75); color: var(--gold); border-radius: 99px; padding: 0.05rem 0.4rem; font-size: 0.72rem; }
+.library { flex: 1; min-height: 0; overflow: auto; padding: 1rem 1.2rem 2rem; }
+.library-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.library-grid { display: grid; gap: 0.6rem; }
+.library-card { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 0.6rem; background: rgba(0,0,0,0.28); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.library-card img { width: 92px; height: 120px; object-fit: cover; object-position: center 20%; }
+.library-card p { margin: 0.25rem 0 0; font-size: 0.82rem; }
+.add-list { display: flex; flex-wrap: wrap; gap: 0.35rem; max-height: 180px; overflow: auto; }
+.deck-picker { display: grid; gap: 0.55rem; }
+.draw-stage { position: relative; height: 210px; margin: 0.2rem auto 0.4rem; width: min(360px, 100%); }
+.chaos-bag { width: 230px; display: block; margin: 0 auto; transform-origin: 50% 80%; }
+.phase-shake .chaos-bag, .phase-reach .chaos-bag { animation: bagShake 0.45s ease-in-out 2; }
+.draw-hand { position: absolute; left: 50%; top: 0; width: 120px; margin-left: -40px; z-index: 2; transform: translateY(-70px); }
+.phase-reach .draw-hand { animation: handReach 0.7s ease forwards; }
+.phase-fly .draw-hand { animation: handReach 0.7s ease forwards; opacity: 0.35; }
+.phase-shown .draw-hand { opacity: 0; }
+.flying-token { position: absolute; left: 50%; top: 78px; width: 116px; margin-left: -58px; z-index: 3; opacity: 0; }
+.phase-fly .flying-token, .phase-shown .flying-token { animation: tokenOut 0.7s ease forwards; }
+.token-spin { animation: tokenFlip 0.65s 0.35s ease forwards; transform: rotateY(180deg); transform-style: preserve-3d; }
+.chaos-token { width: 74px; height: 74px; filter: drop-shadow(0 8px 8px rgba(0,0,0,.45)); }
+.chaos-token.large { width: 116px; height: 116px; }
+.skill-math { display: grid; gap: 0.25rem; margin-top: 0.4rem; }
+.skill-math div { display: flex; justify-content: space-between; gap: 1rem; }
+.skill-math .total { border-top: 1px solid var(--line); padding-top: 0.3rem; font-weight: 600; }
+.skill-math.good .verdict { color: var(--good); }
+.skill-math.bad .verdict { color: var(--bad); }
+.bag-grid { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 0.6rem 0 1rem; }
+.bag-count { display: grid; justify-items: center; gap: 0.2rem; }
+.zh-zoom .zoom-frame { width: 280px; pointer-events: none; }
+.art-window.tall { height: 120px; }
+.textbox.open { max-height: none; }
+@keyframes bagShake { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+@keyframes handReach { from { transform: translateY(-70px); } to { transform: translateY(8px); } }
+@keyframes tokenOut { from { opacity: 0; transform: translateY(30px) scale(0.4); } to { opacity: 1; transform: none; } }
+@keyframes tokenFlip { from { transform: rotateY(180deg); } to { transform: rotateY(0); } }
+
 @media (max-width: 980px) {
   .hero, .investigators, .grid-3, .table { grid-template-columns: 1fr; }
   .table { grid-template-rows: auto; }
