@@ -85,7 +85,7 @@ export interface Ability {
   id: string;
   kind: "action" | "fast" | "reaction" | "forced" | "revelation" | "parley" | "resign";
   trigger?: Trigger;
-  limit?: { per: "round" | "turn" | "phase" | "test"; n: number };
+  limit?: { per: "round" | "turn" | "phase" | "test" | "game"; n: number };
   exhaust?: boolean;
   discard?: boolean;
   resources?: number;
@@ -187,6 +187,8 @@ export interface ConstantMod {
   elderIsAutofail?: boolean;
   playTopEvent?: boolean;
   eventsToDeck?: boolean;
+  /** Reduce the resource cost of Ally assets played at this location. */
+  allyDiscount?: number;
 }
 
 export interface CardInst {
@@ -328,6 +330,10 @@ export interface GameState {
   rules: L10n;
   scenarioName: L10n;
   locationNames: Record<string, L10n>;
+  /** Campaign-log ids carried into this scenario. */
+  campaignNotes: string[];
+  /** Enemy definition id -> location to spawn at instead of the card's printed spawn. */
+  spawnRedirect: Record<string, string>;
 }
 
 export interface ResolutionResult {
@@ -408,4 +414,6 @@ export interface ScenarioHooks {
   endOfRound?: (state: GameState) => void;
   onEnter?: (state: GameState, investigatorId: string, locationId: string) => void;
   onEnemyDefeated?: (state: GameState, enemyIid: string) => void;
+  /** Scenario-specific action identified by ability.effect. */
+  onAbility?: (state: GameState, effect: string, investigatorId: string) => void;
 }

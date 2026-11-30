@@ -186,7 +186,7 @@ export const OFFICIAL_NAMES: Record<string, OfficialName> = {
   "01181": { en: "Young Deep One", zh: "年幼的深潜者", traits: ["Humanoid", "Monster", "Deep One"] },
   "01182": { en: "Dreams of R'lyeh", zh: "拉莱耶之梦", traits: ["Omen"] },
   "01121a": { en: "Predator or Prey?", zh: "猎人还是猎物？", traits: [] },
-  "01121b": { en: "假面猎手", zh: "假面猎手", traits: [] },
+  "01121b": { en: "The Masked Hunter", zh: "假面猎手", traits: ["Humanoid", "Cultist", "Elite"] },
 };
 
 export const OFFICIAL_NAME_COUNT = 184;

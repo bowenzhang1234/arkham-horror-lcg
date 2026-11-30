@@ -210,13 +210,21 @@ function offerAbility(state: GameState, investigatorId: string, cardIid: string 
 
 function limitBlocked(state: GameState, investigatorId: string, ability: Ability): boolean {
   if (!ability.limit) return false;
-  const used = inv(state, investigatorId).limits[ability.id] ?? 0;
+  const player = inv(state, investigatorId);
+  const used = ability.limit.per === "game"
+    ? player.flags[`limit:${ability.id}`] ?? 0
+    : player.limits[ability.id] ?? 0;
   return used >= ability.limit.n;
 }
 
 function markLimit(state: GameState, investigatorId: string, ability: Ability): void {
   if (!ability.limit) return;
   const player = inv(state, investigatorId);
+  if (ability.limit.per === "game") {
+    const key = `limit:${ability.id}`;
+    player.flags[key] = (player.flags[key] ?? 0) + 1;
+    return;
+  }
   player.limits[ability.id] = (player.limits[ability.id] ?? 0) + 1;
 }
 
@@ -245,7 +253,20 @@ function discoverClues(state: GameState, id: string, n: number): void {
 function spawnEnemy(state: GameState, iid: string, investigatorId: string): void {
   const card = state.cards[iid]!;
   const def = cardDef(card);
-  const spawnAt = def.spawn;
+  const spawnAt = state.spawnRedirect[def.id] ?? def.spawn;
+  if (spawnAt === "empty") {
+    const open = Object.keys(state.locations).filter((id) => state.locations[id]?.inPlay && enemiesAt(state, id).length === 0);
+    const dest = open[0] ?? Object.keys(state.locations).find((id) => state.locations[id]?.inPlay);
+    if (!dest) {
+      state.encounterDiscard.push(iid);
+      return;
+    }
+    card.locationId = dest;
+    say(state, `${def.name.en} spawns at an empty location.`, `${def.name.zh}生成在一处空地点。`, "mythos");
+    if (def.abilities.some((ability) => ability.effect === "doomOnSpawn")) card.tokens.doom = (card.tokens.doom ?? 0) + 1;
+    engageAt(state, dest);
+    return;
+  }
   if (spawnAt) {
     const place = state.locations[spawnAt];
     if (!place?.inPlay) {
@@ -546,6 +567,12 @@ function resolveTest(state: GameState): void {
         enemy.exhausted = true;
         removeFrom(player.engaged, enemy.iid);
         say(state, "You slip away. The enemy exhausts.", "你脱身了，敌人横置。", "good");
+        if (cardDef(enemy).abilities.some((ability) => ability.effect === "victoryOnEvade")) {
+          state.victory.push(enemy.iid);
+          enemy.locationId = undefined;
+          say(state, `${cardDef(enemy).name.en} is questioned and set aside as a victory.`, `${cardDef(enemy).name.zh}被盘问后进入胜利区。`, "good");
+          getScenario(state.scenarioId).onEnemyDefeated?.(state, enemy.iid);
+        }
         if (test.context.onSuccess === "damageEvade") {
           enemy.tokens.damage = (enemy.tokens.damage ?? 0) + 1;
         }
@@ -760,6 +787,9 @@ function resolveAttacks(state: GameState): void {
   if (def.abilities.some((ability) => ability.effect === "doomOnAttack")) {
     state.doom += 1;
     checkAgenda(state);
+  }
+  if (def.abilities.some((ability) => ability.effect === "healOnAttack")) {
+    enemy.tokens.damage = Math.max(0, (enemy.tokens.damage ?? 0) - 1);
   }
   if (paused) {
     state.continuing = "enemyPhase";
@@ -1177,8 +1207,9 @@ function perform(state: GameState, command: Command, player: InvState): void {
   }
   if (command.type === "play" && command.cardIid) playCard(state, player, command.cardIid);
   if (command.type === "activate" && command.cardIid && command.abilityIndex !== undefined) {
-    if (state.locations[command.cardIid]) activateLocation(state, player, command.cardIid, command.abilityIndex);
-    else activate(state, player, command.cardIid, command.abilityIndex, command.enemyIid);
+    if (state.locations[command.cardIid] || command.cardIid === state.agenda[state.agendaIndex] || command.cardIid === state.act[state.actIndex]) {
+      activateLocation(state, player, command.cardIid, command.abilityIndex);
+    } else activate(state, player, command.cardIid, command.abilityIndex, command.enemyIid);
   }
   if (command.type === "resign") {
     player.resigned = true;
@@ -1198,7 +1229,8 @@ function playCard(state: GameState, player: InvState, iid: string): void {
     player.actions += 1;
     return;
   }
-  const cost = def.cost ?? 0;
+  const discount = cardDef(player.locationId).constants?.find((mod) => mod.allyDiscount)?.allyDiscount ?? 0;
+  const cost = Math.max(0, (def.cost ?? 0) - (def.traits.includes("Ally") ? discount : 0));
   if (player.resources < cost) {
     player.actions += def.fast ? 0 : 1;
     return;
@@ -1292,11 +1324,36 @@ function activateLocation(state: GameState, player: InvState, locationId: string
     });
   }
   if (ability.effect === "drawResource") {
-    if (player.flags[ability.id]) return;
-    player.flags[ability.id] = 1;
+    if (limitBlocked(state, player.id, ability)) return;
+    markLimit(state, player.id, ability);
     drawPlayer(state, player.id, 1);
     player.resources += 1;
   }
+  if (ability.effect === "drawCards") {
+    if (limitBlocked(state, player.id, ability)) return;
+    markLimit(state, player.id, ability);
+    drawPlayer(state, player.id, Number(ability.params?.n ?? 1));
+  }
+  if (ability.effect === "resources") {
+    if (limitBlocked(state, player.id, ability)) return;
+    markLimit(state, player.id, ability);
+    player.resources += Number(ability.params?.n ?? 1);
+    say(state, `Gained ${ability.params?.n ?? 1} resources.`, `获得${ability.params?.n ?? 1}资源。`, "good");
+  }
+  if (ability.effect === "heal") {
+    if (limitBlocked(state, player.id, ability)) return;
+    markLimit(state, player.id, ability);
+    player.damage = Math.max(0, player.damage - Number(ability.params?.damage ?? 0));
+    player.horror = Math.max(0, player.horror - Number(ability.params?.horror ?? 0));
+  }
+  if (ability.effect === "poolClues") {
+    if (limitBlocked(state, player.id, ability)) return;
+    if (player.resources < (ability.resources ?? 0)) return;
+    player.resources -= ability.resources ?? 0;
+    markLimit(state, player.id, ability);
+    player.clues += Number(ability.params?.n ?? 1);
+  }
+  getScenario(state.scenarioId).onAbility?.(state, ability.effect, player.id);
 }
 
 function activate(state: GameState, player: InvState, iid: string, index: number, enemyIid?: string): void {
@@ -1306,6 +1363,12 @@ function activate(state: GameState, player: InvState, iid: string, index: number
   if (!ability) return;
   if (ability.resources && player.resources < ability.resources) return;
   if (ability.resources) player.resources -= ability.resources;
+  const clueCost = Number(ability.params?.clues ?? 0);
+  if (clueCost) player.clues -= clueCost;
+  const discardCost = Number(ability.params?.discard ?? 0);
+  if (discardCost) {
+    for (let i = 0; i < discardCost && player.hand.length; i++) discardCard(state, player.hand[player.hand.length - 1]!, player.id);
+  }
   if (ability.exhaust) card.exhausted = true;
   if (ability.spendUses) {
     const type = cardDef(card).uses?.type ?? "ammo";
@@ -1379,6 +1442,7 @@ function activate(state: GameState, player: InvState, iid: string, index: number
       enemy.locationId = undefined;
       state.victory.push(enemyId);
       say(state, `${cardDef(enemy).name.en} is interrogated.`, `${cardDef(enemy).name.zh}被盘问后送入胜利区。`, "good");
+      getScenario(state.scenarioId).onEnemyDefeated?.(state, enemyId);
     }
   } else if (ability.effect === "searchTop") {
     const n = Number(ability.params?.n ?? 3);
@@ -1529,6 +1593,17 @@ export function legalActions(state: GameState): LegalAction[] {
   if (act.window === "turn" && act.ok && player.clues >= act.cost) {
     out.push({ command: { type: "advanceAct" }, label: tx(`Spend ${act.cost} clues to advance`, `花费${act.cost}个线索推进场景`), group: "special" });
   }
+  const agendaDef = mustCard(state.agenda[state.agendaIndex] ?? "");
+  agendaDef.abilities.forEach((ability) => {
+    if (ability.kind === "resign") out.push({ command: { type: "resign" }, label: ability.label, group: "special" });
+  });
+  const actDef = mustCard(state.act[state.actIndex] ?? "");
+  actDef.abilities.forEach((ability, index) => {
+    if (ability.kind !== "action") return;
+    const clueCost = Number(ability.params?.clues ?? 0);
+    if (player.clues < clueCost) return;
+    out.push({ command: { type: "activate", cardIid: actDef.id, abilityIndex: index }, label: ability.label, group: "special" });
+  });
   if (player.actions <= 0 && !player.tomeAction) {
     out.push({ command: { type: "endTurn" }, label: tx("End turn", "结束回合"), group: "basic" });
     return out;
@@ -1596,7 +1671,7 @@ export function legalActions(state: GameState): LegalAction[] {
 }
 
 export function createGame(options: {
-  campaign: { difficulty: Difficulty; investigatorId: string; deck: { id: string; count: number }[]; physicalTrauma: number; mentalTrauma: number; extraTokens: TokenKind[] };
+  campaign: { difficulty: Difficulty; investigatorId: string; deck: { id: string; count: number }[]; physicalTrauma: number; mentalTrauma: number; extraTokens: TokenKind[]; logIds?: string[] };
   scenarioId: string;
   seed?: number;
   autoAssign?: "ask" | "investigator";
@@ -1648,6 +1723,8 @@ export function createGame(options: {
     attackQueue: [],
     queuedAction: null,
     autoAssign: options.autoAssign ?? "ask",
+    campaignNotes: options.campaign.logIds ?? [],
+    spawnRedirect: {},
   };
   const id = options.campaign.investigatorId;
   const deck: string[] = [];
