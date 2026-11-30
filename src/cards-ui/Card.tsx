@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { ElderGlyph, HealthGlyph, SanityGlyph, SkillGlyph, SlotGlyph, TokenChip, UseGlyph } from "./glyphs.tsx";
 import { FitText } from "./richtext.tsx";
+import { orientationFor } from "./orientation.ts";
 import type { CardLang, CardSize, CardState, CardView } from "./types.ts";
 import "./card.css";
 
@@ -56,11 +57,12 @@ export function CardFace({
   size: CardSize;
   state?: CardState;
 }) {
+  const orientation = orientationFor(card.type);
   const compact = size === "hand" || size === "map-mini";
   const tiny = size === "map-mini";
   const className = [
     "ark-card",
-    card.orientation,
+    orientation,
     `size-${size}`,
     `lang-${lang}`,
     `faction-${card.faction}`,
@@ -71,7 +73,7 @@ export function CardFace({
     state?.unplayable ? "is-unplayable" : "",
     state?.hover ? "is-hover" : "",
   ].filter(Boolean).join(" ");
-  const body = card.orientation === "landscape"
+  const body = orientation === "landscape"
     ? <Landscape card={card} lang={lang} compact={compact} tiny={tiny} />
     : <Portrait card={card} lang={lang} compact={compact} tiny={tiny} />;
   return (

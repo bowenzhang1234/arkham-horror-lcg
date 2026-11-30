@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { orientationFor } from "../src/cards-ui/index.ts";
+import { allCards } from "../src/engine/registry.ts";
+import { toCardView } from "../src/ui/cardView.ts";
 import { studioCards, studioIds } from "../src/studio/catalog.ts";
+
+const LANDSCAPE = new Set(["investigator", "agenda", "act", "scenario"]);
 
 describe("card studio catalog", () => {
   it("includes beginner decks and The Gathering in both orientations", () => {
@@ -23,5 +28,18 @@ describe("card studio catalog", () => {
     expect(zh.find((card) => card.id === "01104")?.art).toBe("/illustrations/01111.jpg");
     expect(zh.find((card) => card.id === "01016")?.uses?.kind).toBe("ammo");
     expect(zh.find((card) => card.id === "01018")?.slots).toContain("ally");
+  });
+
+  it("picks orientation from the card type for every registered card", () => {
+    for (const def of allCards()) {
+      const expected = LANDSCAPE.has(def.type) ? "landscape" : "portrait";
+      expect(orientationFor(def.type), def.id).toBe(expected);
+      expect(toCardView(def, "en").orientation, def.id).toBe(expected);
+      expect(toCardView(def, "zh").orientation, def.id).toBe(expected);
+    }
+    expect(toCardView(allCards().find((card) => card.id === "01104")!, "zh").orientation).toBe("landscape");
+    for (const weakness of allCards().filter((card) => card.basicWeakness)) {
+      expect(toCardView(weakness, "zh").orientation).toBe("portrait");
+    }
   });
 });

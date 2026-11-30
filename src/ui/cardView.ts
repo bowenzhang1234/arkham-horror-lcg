@@ -1,4 +1,4 @@
-import type { CardLang, CardSkill, CardView } from "../cards-ui/index.ts";
+import { orientationFor, type CardLang, type CardSkill, type CardView } from "../cards-ui/index.ts";
 import type { CardDef } from "../engine/model.ts";
 import { mustCard } from "../engine/registry.ts";
 import { traitLine } from "./copy.ts";
@@ -26,8 +26,6 @@ const CLASS_ZH: Record<string, string> = {
   mythos: "神话",
 };
 
-const LANDSCAPE = new Set(["investigator", "agenda", "act", "scenario"]);
-
 export function toCardView(def: CardDef, lang: CardLang, extra: {
   face?: "front" | "back";
   damage?: number;
@@ -48,7 +46,7 @@ export function toCardView(def: CardDef, lang: CardLang, extra: {
     type: def.type,
     typeLabel: zh ? TYPE_LABEL[def.type]?.[1] ?? def.type : TYPE_LABEL[def.type]?.[0] ?? def.type,
     faction: def.faction,
-    orientation: LANDSCAPE.has(def.type) ? "landscape" : "portrait",
+    orientation: orientationFor(def.type),
     cost: def.cost,
     traits: traitLine(def.traits, lang),
     rules: back ? investigatorBack(def, lang) : spoken.rules,
