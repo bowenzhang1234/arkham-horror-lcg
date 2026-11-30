@@ -270,3 +270,40 @@ function start(difficulty: Difficulty = "standard") {
 }
 
 void legalActions;
+
+describe("starting The Gathering", () => {
+  const investigators = ["01001", "01002", "01003", "01004", "01005"];
+  const difficulties = ["easy", "standard", "hard", "expert"] as const;
+
+  it("accepts every starter deck", () => {
+    for (const id of investigators) {
+      const deck = allDecks().find((item) => item.investigatorId === id);
+      expect(deck, id).toBeTruthy();
+      expect(validateDeck(id, deck!.cards), id).toEqual([]);
+    }
+  });
+
+  it("opens a game for every investigator on every difficulty", () => {
+    for (const id of investigators) {
+      const deck = allDecks().find((item) => item.investigatorId === id)!;
+      for (const difficulty of difficulties) {
+        const game = createGame({
+          campaign: {
+            difficulty,
+            investigatorId: id,
+            deck: deck.cards,
+            physicalTrauma: 0,
+            mentalTrauma: 0,
+            extraTokens: [],
+          },
+          scenarioId: "the-gathering",
+          seed: 3,
+          autoAssign: "investigator",
+        });
+        expect(game.phase, `${id} ${difficulty}`).toBe("mulligan");
+        expect(game.investigators[id]?.hand.length, `${id} ${difficulty}`).toBe(5);
+        expect(game.chaosBag.length, `${id} ${difficulty}`).toBe(difficulty === "hard" ? 17 : difficulty === "expert" ? 18 : 16);
+      }
+    }
+  });
+});

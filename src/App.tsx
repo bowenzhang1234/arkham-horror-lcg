@@ -216,68 +216,80 @@ function Setup({ lang, show, onCancel, onStart }: { lang: LangMode; show: (t: L1
   const [raw, setRaw] = useState("");
   const [issues, setIssues] = useState<string[]>([]);
   const chosen = decks.find((deck) => deck.id === deckId) ?? decks[0];
+  const ready = Boolean(who && difficulty && chosen);
 
-  function begin(slots: SlotLine[]) {
-    const problems = validateDeck(who, slots);
+  function begin(slots: SlotLine[], investigatorId = who) {
+    const problems = validateDeck(investigatorId, slots);
     if (problems.length) {
       setIssues(problems.map((issue) => (lang === "en" ? issue.en : issue.zh)));
       return;
     }
-    onStart(newCampaign(who, difficulty, slots));
+    onStart(newCampaign(investigatorId, difficulty, slots));
   }
 
   return (
-    <main className="setup">
-      <h2>{lang === "en" ? "Choose an investigator" : "选择调查员"}</h2>
-      <div className="investigators">
-        {investigators.map((id) => {
-          const card = mustCard(id);
-          const stats = card.investigator!;
-          return (
-            <button key={id} className="pick" aria-pressed={who === id} onClick={() => setWho(id)}>
-              <CardImage code={id} alt={card.name.en} className="pick-art" />
-              <strong className="zh">{card.name.zh}</strong>
-              {lang !== "zh" && <div className="en">{card.name.en}</div>}
-              <div className="statline">
-                <span>{stats.skills.willpower}</span>
-                <span>{stats.skills.intellect}</span>
-                <span>{stats.skills.combat}</span>
-                <span>{stats.skills.agility}</span>
-                <span>{stats.health}/{stats.sanity}</span>
-              </div>
+    <main className="setup-screen">
+      <div className="setup">
+        <h2>{lang === "en" ? "Choose an investigator" : "选择调查员"}</h2>
+        <div className="investigators">
+          {investigators.map((id) => {
+            const card = mustCard(id);
+            const stats = card.investigator!;
+            return (
+              <button key={id} className="pick" aria-pressed={who === id} onClick={() => {
+                setWho(id);
+                const next = allDecks().find((deck) => deck.investigatorId === id);
+                if (next) setDeckId(next.id);
+                setIssues([]);
+              }}>
+                <CardImage code={id} alt={card.name.en} className="pick-art" />
+                <strong className="zh">{card.name.zh}</strong>
+                {lang !== "zh" && <div className="en">{card.name.en}</div>}
+                <div className="statline">
+                  <span>{stats.skills.willpower}</span>
+                  <span>{stats.skills.intellect}</span>
+                  <span>{stats.skills.combat}</span>
+                  <span>{stats.skills.agility}</span>
+                  <span>{stats.health}/{stats.sanity}</span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+        <div className="row">
+          {(["easy", "standard", "hard", "expert"] as const).map((level) => (
+            <button key={level} aria-pressed={difficulty === level} onClick={() => setDifficulty(level)}>
+              {level === "easy" ? (lang === "en" ? "Easy" : "简单") : level === "standard" ? (lang === "en" ? "Standard" : "标准") : level === "hard" ? (lang === "en" ? "Hard" : "困难") : lang === "en" ? "Expert" : "专家"}
             </button>
-          );
-        })}
+          ))}
+        </div>
+        <div className="row">
+          {decks.map((deck) => (
+            <button key={deck.id} aria-pressed={chosen?.id === deck.id} onClick={() => setDeckId(deck.id)}>{show(deck.name)}</button>
+          ))}
+        </div>
+        <p className="hint">{chosen ? show(chosen.note) : ""}</p>
+        <label>
+          {lang === "en" ? "Or paste a deck JSON (ArkhamDB slots or { investigator, cards })." : "或粘贴牌组 JSON（ArkhamDB slots，或 { investigator, cards }）。"}
+          <textarea value={raw} onChange={(event) => setRaw(event.target.value)} placeholder='{"investigator_code":"01001","slots":{"01016":1}}' />
+        </label>
       </div>
-      <div className="row">
-        {(["easy", "standard", "hard", "expert"] as const).map((level) => (
-          <button key={level} aria-pressed={difficulty === level} onClick={() => setDifficulty(level)}>
-            {level === "easy" ? (lang === "en" ? "Easy" : "简单") : level === "standard" ? (lang === "en" ? "Standard" : "标准") : level === "hard" ? (lang === "en" ? "Hard" : "困难") : lang === "en" ? "Expert" : "专家"}
+      <div className="start-bar">
+        {issues.length > 0 && <ul className="issues">{issues.map((issue) => <li key={issue}>{issue}</li>)}</ul>}
+        <div className="actions">
+          <button className="primary start-game" disabled={!ready} onClick={() => begin(chosen?.cards ?? [])}>
+            {lang === "en" ? "Start game" : "开始游戏"}
           </button>
-        ))}
-      </div>
-      <div className="row">
-        {decks.map((deck) => (
-          <button key={deck.id} aria-pressed={chosen?.id === deck.id} onClick={() => setDeckId(deck.id)}>{show(deck.name)}</button>
-        ))}
-      </div>
-      <p className="hint">{chosen ? show(chosen.note) : ""}</p>
-      <label>
-        {lang === "en" ? "Or paste a deck JSON (ArkhamDB slots or { investigator, cards })." : "或粘贴牌组 JSON（ArkhamDB slots，或 { investigator, cards }）。"}
-        <textarea value={raw} onChange={(event) => setRaw(event.target.value)} placeholder='{"investigator_code":"01001","slots":{"01016":1}}' />
-      </label>
-      {issues.length > 0 && <ul className="issues">{issues.map((issue) => <li key={issue}>{issue}</li>)}</ul>}
-      <div className="actions">
-        <button className="primary" onClick={() => begin(chosen?.cards ?? [])}>{lang === "en" ? "Sit down at the study" : "在书房坐下"}</button>
-        <button onClick={() => {
-          const parsed = parseDeckJson(raw);
-          if (parsed.error || !parsed.slots.length) {
-            setIssues([parsed.error ? (lang === "en" ? parsed.error.en : parsed.error.zh) : "Empty deck"]);
-            return;
-          }
-          begin(parsed.slots);
-        }}>{lang === "en" ? "Import and play" : "导入并开始"}</button>
-        <button className="ghost" onClick={onCancel}>{lang === "en" ? "Back" : "返回"}</button>
+          <button onClick={() => {
+            const parsed = parseDeckJson(raw);
+            if (parsed.error || !parsed.slots.length) {
+              setIssues([parsed.error ? (lang === "en" ? parsed.error.en : parsed.error.zh) : "Empty deck"]);
+              return;
+            }
+            begin(parsed.slots, parsed.investigatorId ?? who);
+          }}>{lang === "en" ? "Import and play" : "导入并开始"}</button>
+          <button className="ghost" onClick={onCancel}>{lang === "en" ? "Back" : "返回"}</button>
+        </div>
       </div>
     </main>
   );
