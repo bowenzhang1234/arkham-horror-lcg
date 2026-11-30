@@ -1,20 +1,13 @@
 import { createContext, useContext } from "react";
 import type { ReactNode } from "react";
 import { EngravedIcon, type IconDensity } from "./engraved.tsx";
+import { IconDensityProvider, useIconDensity } from "./density.tsx";
 import { ICON_THEMES, type IconId, type IconThemeName } from "./themes.ts";
 
 export type { IconDensity };
+export { IconDensityProvider, useIconDensity };
 
 const IconThemeContext = createContext<IconThemeName>("engraving");
-const DensityContext = createContext<IconDensity>("detail");
-
-export function IconDensityProvider({ density, children }: { density: IconDensity; children: ReactNode }) {
-  return <DensityContext.Provider value={density}>{children}</DensityContext.Provider>;
-}
-
-export function useIconDensity(): IconDensity {
-  return useContext(DensityContext);
-}
 
 export function IconThemeProvider({ theme, children }: { theme: IconThemeName; children: ReactNode }) {
   return <IconThemeContext.Provider value={theme}>{children}</IconThemeContext.Provider>;

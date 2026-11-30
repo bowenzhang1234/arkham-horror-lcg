@@ -4,7 +4,7 @@ import type { IconId } from "./icons/themes.ts";
 
 export function SkillGlyph({ skill, density }: { skill: CardSkill["skill"]; density?: "detail" | "small" }) {
   const theme = useIconTheme();
-  if (theme !== "default") return <ThemeIcon name={skill} density={density ?? "small"} />;
+  if (theme !== "default") return <ThemeIcon name={skill} density={density} />;
   if (skill === "willpower") {
     return (
       <svg viewBox="0 0 16 16" aria-hidden="true">

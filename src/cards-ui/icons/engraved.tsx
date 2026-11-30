@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { useIconDensity } from "./density.tsx";
 import { ICON_THEMES, type IconId } from "./themes.ts";
 
 export type IconDensity = "detail" | "small";
@@ -155,9 +156,76 @@ const METAL: Record<MarkName, Metal> = {
 
 const NUMERAL = "Cinzel, 'Cormorant Garamond', Georgia, serif";
 
+/** Painted coins shipped in public/icons/realistic. SVG shapes below stay as fallback. */
+export const PAINTED_ICONS = [
+  "willpower",
+  "intellect",
+  "combat",
+  "agility",
+  "health",
+  "sanity",
+  "skull",
+  "autofail",
+] as const;
+
+const PAINTED = new Set<string>(PAINTED_ICONS);
+
+/** Every painted coin also ships a 256px master for zoom and studio. */
+const PAINTED_HIRES = new Set<string>(PAINTED_ICONS);
+
+function paintedSrc(name: string, density: IconDensity): string {
+  const px = density === "detail" && PAINTED_HIRES.has(name) ? 256 : 64;
+  return `/icons/realistic/${name}-${px}.webp`;
+}
+
+function PaintedCoin({
+  name,
+  value,
+  mark,
+  className,
+  label,
+  density,
+}: {
+  name: string;
+  value?: number | string;
+  mark: boolean;
+  className?: string;
+  label?: string;
+  density: IconDensity;
+}) {
+  const hasValue = mark && value !== undefined && value !== "";
+  const numeral = hasValue ? String(value) : "";
+  const compact = hasValue && density === "small";
+  return (
+    <svg
+      className={className}
+      viewBox={hasValue ? (compact ? "0 0 64 80" : "0 0 64 86") : "0 0 64 64"}
+      role={label ? "img" : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+    >
+      <image href={paintedSrc(name, density)} width="64" height="64" preserveAspectRatio="xMidYMid meet" />
+      {hasValue && (
+        <>
+          <rect x="8" y={compact ? 60 : 64} width="48" height={compact ? 16 : 18} rx="8" fill="#1a120e" stroke="#c9a36a" strokeWidth="1.1" />
+          <Numeral
+            value={numeral}
+            x={32}
+            y={compact ? 68 : 73}
+            size={numeral.length > 2 ? 11 : compact ? 12 : 14}
+            fill="#f6edd8"
+            halo="#2a1608"
+            weight={1.2}
+          />
+        </>
+      )}
+    </svg>
+  );
+}
+
 export function EngravedIcon({
   name,
-  density = "detail",
+  density,
   value,
   mark = true,
   className,
@@ -171,11 +239,16 @@ export function EngravedIcon({
   label?: string;
 }) {
   const uid = useId().replace(/:/g, "");
+  const fromCard = useIconDensity();
+  const resolvedDensity = density ?? fromCard;
+  if (PAINTED.has(name)) {
+    return <PaintedCoin name={name} value={value} mark={mark} className={className} label={label} density={resolvedDensity} />;
+  }
   const metal = METAL[name] ?? GOLD;
   const hasValue = value !== undefined && value !== "";
   const numeral = hasValue ? String(value) : "";
   const medal = hasValue && mark;
-  const compact = medal && density === "small";
+  const compact = medal && resolvedDensity === "small";
   return (
     <svg className={className} viewBox={medal ? (compact ? "0 0 64 76" : "0 0 64 90") : "0 0 64 64"} role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
       <MetalDefs uid={uid} metal={metal} />
@@ -194,10 +267,10 @@ export function EngravedIcon({
       <path d="M15 24 A18 18 0 0 1 30 11" fill="none" stroke="#fff" strokeWidth="2.1" strokeLinecap="round" opacity="0.9" />
       <ellipse cx="23" cy="16" rx="10" ry="4.6" fill="#fff" opacity="0.72" />
       <ellipse cx="21" cy="14.5" rx="4.2" ry="1.8" fill="#fff" opacity="0.9" />
-      {density === "detail" && <circle cx="32" cy="32" r="21.2" fill="none" stroke={metal.rim[0]} strokeOpacity="0.7" strokeWidth="0.7" />}
+      {resolvedDensity === "detail" && <circle cx="32" cy="32" r="21.2" fill="none" stroke={metal.rim[0]} strokeOpacity="0.7" strokeWidth="0.7" />}
       {mark && (
         <g clipPath={`url(#wellclip-${uid})`}>
-          <Symbol name={name} density={density} tone={metal.ink} uid={uid} hatch={metal.hatch && density === "detail"} />
+          <Symbol name={name} density={resolvedDensity} tone={metal.ink} uid={uid} hatch={metal.hatch && resolvedDensity === "detail"} />
         </g>
       )}
       {hasValue && (
@@ -589,18 +662,22 @@ export function ChaosCoin({
   kind,
   value,
   large = false,
+  density,
   label,
 }: {
   kind: "number" | "skull" | "cultist" | "tablet" | "elderThing" | "elderSign" | "autofail";
   value: number;
   large?: boolean;
+  /** Defaults to the 256px face when the coin is drawn large, otherwise 64px. */
+  density?: IconDensity;
   label: string;
 }) {
+  const resolved = density ?? (large ? "detail" : "small");
   if (kind === "number") {
     const text = value > 0 ? `+${value}` : `${value}`;
-    return <EngravedIcon className={`chaos-token ${large ? "large" : ""}`} name="resource" value={text} mark={false} label={label} />;
+    return <EngravedIcon className={`chaos-token ${large ? "large" : ""}`} name="resource" value={text} mark={false} label={label} density={resolved} />;
   }
-  return <EngravedIcon className={`chaos-token ${large ? "large" : ""}`} name={kind} label={label} />;
+  return <EngravedIcon className={`chaos-token ${large ? "large" : ""}`} name={kind} label={label} density={resolved} />;
 }
 
 /** The rejected wireframe sketch, kept only for the before/after sheet. */

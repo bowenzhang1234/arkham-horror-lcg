@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ICON_IDS, ICON_THEMES, orientationFor } from "../src/cards-ui/index.ts";
+import { readFileSync } from "node:fs";
+import { ICON_IDS, ICON_THEMES, PAINTED_ICONS, orientationFor } from "../src/cards-ui/index.ts";
 import { allCards } from "../src/engine/registry.ts";
 import { toCardView } from "../src/ui/cardView.ts";
 import { studioCards, studioIds } from "../src/studio/catalog.ts";
@@ -40,6 +41,16 @@ describe("card studio catalog", () => {
     expect(toCardView(allCards().find((card) => card.id === "01104")!, "zh").orientation).toBe("landscape");
     for (const theme of Object.values(ICON_THEMES)) {
       for (const id of ICON_IDS) expect(theme.icons[id]?.length, `${theme.label} ${id}`).toBeGreaterThan(0);
+    }
+    for (const name of PAINTED_ICONS) {
+      const bytes = readFileSync(new URL(`../public/icons/realistic/${name}-64.webp`, import.meta.url));
+      expect(bytes.subarray(0, 4).toString(), name).toBe("RIFF");
+      expect(bytes.subarray(8, 12).toString(), name).toBe("WEBP");
+      expect(bytes.length, name).toBeGreaterThan(500);
+      const hires = readFileSync(new URL(`../public/icons/realistic/${name}-256.webp`, import.meta.url));
+      expect(hires.subarray(0, 4).toString(), `${name}-256`).toBe("RIFF");
+      expect(hires.subarray(8, 12).toString(), `${name}-256`).toBe("WEBP");
+      expect(hires.length, `${name}-256`).toBeGreaterThan(bytes.length);
     }
     for (const weakness of allCards().filter((card) => card.basicWeakness)) {
       expect(toCardView(weakness, "zh").orientation).toBe("portrait");

@@ -131,6 +131,11 @@
   flex-direction: column;
   gap: 0.15rem;
 }
+.ark-card svg,
+.game-token svg,
+.chaos-token {
+  shape-rendering: geometricPrecision;
+}
 .ark-skills i, .ark-key svg, .ark-mark svg, .ark-stat svg, .ark-vital svg {
   display: block;
   fill: currentColor;

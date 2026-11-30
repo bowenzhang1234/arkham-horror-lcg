@@ -23,7 +23,7 @@ export function GameToken({ kind, count, lang, flash = false }: { kind: GameToke
   const name = lang === "en" ? NAMES[kind][0] : NAMES[kind][1];
   return (
     <span className={`game-token ${kind} ${flash ? "flash" : ""}`} aria-label={`${name} ${count}`}>
-      <EngravedIcon name={MARK[kind]} density="detail" />
+      <EngravedIcon name={MARK[kind]} density="small" />
       <strong>{count}</strong>
       <span className="token-name">{name}</span>
     </span>

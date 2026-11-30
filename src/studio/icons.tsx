@@ -155,7 +155,7 @@ export function IconCompare() {
       <div className="chaos-row" id="chaos-row">
         {faces.map((face) => (
           <figure key={`${face.kind}-${face.value}`}>
-            <ChaosCoin kind={face.kind} value={face.value} label={face.kind} />
+            <ChaosCoin kind={face.kind} value={face.value} label={face.kind} density="detail" />
             <figcaption>×{face.count}</figcaption>
           </figure>
         ))}
