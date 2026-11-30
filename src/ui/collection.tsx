@@ -52,13 +52,13 @@ export function LibraryScreen({ lang, show, library, onClose, onZoom }: {
           <Filter key={item} pressed={cost === item} onClick={() => setCost(item)} label={item === "all" ? (zh ? "全部费用" : "Any cost") : item === "none" ? (zh ? "无费用" : "No cost") : item === "4" ? "4+" : item} />
         ))}
       </div>
-      <div className="library-grid">
+      <div className="sts-grid library-sts">
         {cards.map((card) => (
-          <article key={card.id} className={`library-card ${card.faction}`} onMouseEnter={() => onZoom(card.id)} onMouseLeave={() => onZoom(null)}>
+          <article key={card.id} className={`sts-card ${card.faction}`} onMouseEnter={() => onZoom(card.id)} onMouseLeave={() => onZoom(null)}>
             <CardImage code={card.id} alt={zh ? card.name.zh : card.name.en} />
-            <div>
+            <div className="sts-card-body">
               <strong>{zh ? card.name.zh : card.name.en}</strong>
-              <div className="hint">{traitLine(card.traits, lang)} · ×{library.owned[card.id] ?? card.quantity}</div>
+              <em>{traitLine(card.traits, lang)} · ×{library.owned[card.id] ?? card.quantity}</em>
               <p>{zh ? card.text.zh : card.text.en}</p>
             </div>
           </article>
