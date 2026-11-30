@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import type { LegalAction } from "../engine/play.ts";
 import type { CardInst, GameState, LangMode, Slot } from "../engine/model.ts";
 import { cardDef, skillBreakdown, slotLimit, slotsUsed, soakPool, usesLeft, type BonusLine } from "../engine/query.ts";
+import { EngravedIcon } from "../cards-ui/icons/engraved.tsx";
 import { GameCard } from "./gamecard.tsx";
 
 const SKILLS = ["willpower", "intellect", "combat", "agility"] as const;
@@ -64,8 +65,9 @@ export function LoadoutSummary({
           const breakdown = skillBreakdown(game, playerId, skill);
           const bonus = breakdown.total - breakdown.printed;
           return (
-            <span className="stat-tip" tabIndex={0} key={skill}>
-              <b>{skillName(skill, lang)}</b> {breakdown.total}
+            <span className="stat-tip" tabIndex={0} key={skill} title={skillName(skill, lang)}>
+              <EngravedIcon name={skill} density="small" />
+              <b>{breakdown.total}</b>
               {bonus !== 0 && <em> ({bonus > 0 ? `+${bonus}` : bonus})</em>}
               <span className="tip">
                 <span>{zh ? `印面 ${breakdown.printed}` : `Printed ${breakdown.printed}`}</span>

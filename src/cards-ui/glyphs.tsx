@@ -2,9 +2,9 @@ import type { CardSkill, CardToken } from "./types.ts";
 import { ThemeIcon, useIconTheme } from "./icons/theme.tsx";
 import type { IconId } from "./icons/themes.ts";
 
-export function SkillGlyph({ skill }: { skill: CardSkill["skill"] }) {
+export function SkillGlyph({ skill, density }: { skill: CardSkill["skill"]; density?: "detail" | "small" }) {
   const theme = useIconTheme();
-  if (theme !== "default") return <ThemeIcon name={skill} />;
+  if (theme !== "default") return <ThemeIcon name={skill} density={density ?? "small"} />;
   if (skill === "willpower") {
     return (
       <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -42,7 +42,7 @@ export function SkillGlyph({ skill }: { skill: CardSkill["skill"] }) {
 
 export function ActionGlyph({ kind }: { kind: "action" | "reaction" | "fast" | "revelation" | "forced" }) {
   const theme = useIconTheme();
-  if (theme !== "default" && (kind === "action" || kind === "reaction" || kind === "fast")) return <ThemeIcon name={kind} />;
+  if (theme !== "default" && (kind === "action" || kind === "reaction" || kind === "fast")) return <ThemeIcon name={kind} density="small" />;
   if (kind === "action") {
     return <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5l7 4.5-7 4.5z" /></svg>;
   }

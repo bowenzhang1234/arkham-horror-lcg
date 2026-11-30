@@ -1,100 +1,12 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
+import { ChaosCoin } from "../cards-ui/icons/engraved.tsx";
 import { referenceBag, tokenLabel, type BagFace } from "../engine/chaos.ts";
 import type { ChaosToken, Difficulty, GameState, LangMode } from "../engine/model.ts";
 import { explainTest } from "../engine/query.ts";
 
 export function ChaosTokenFace({ token, lang, large = false }: { token: Pick<ChaosToken, "kind" | "value">; lang: LangMode; large?: boolean }) {
-  const uid = useId().replace(/:/g, "");
   const label = tokenLabel({ id: "face", kind: token.kind, value: token.value }, lang);
-  return (
-    <svg className={`chaos-token kind-${token.kind} ${large ? "large" : ""}`} viewBox="0 0 100 100" role="img" aria-label={label}>
-      <defs>
-        <radialGradient id={`rim-${uid}`} cx="32%" cy="28%" r="75%">
-          <stop offset="0%" stopColor="#fff8e8" />
-          <stop offset="42%" stopColor={rim(token.kind)} />
-          <stop offset="100%" stopColor="#24180f" />
-        </radialGradient>
-      </defs>
-      <circle cx="50" cy="52" r="46" fill="rgba(0,0,0,0.35)" />
-      <circle cx="50" cy="50" r="46" fill="#1c140e" />
-      <circle cx="50" cy="50" r="43" fill={`url(#rim-${uid})`} />
-      <circle cx="50" cy="50" r="34" fill={ink(token.kind)} />
-      <ellipse cx="38" cy="30" rx="16" ry="8" fill="rgba(255,255,255,0.22)" />
-      <Glyph token={token} />
-    </svg>
-  );
-}
-
-function Glyph({ token }: { token: Pick<ChaosToken, "kind" | "value"> }) {
-  if (token.kind === "number") {
-    const text = token.value > 0 ? `+${token.value}` : `${token.value}`;
-    return <text x="50" y="58" textAnchor="middle" fontSize={text.length > 2 ? 24 : 32} fontFamily="Georgia, serif" fontWeight="700" fill="#2a1c10">{text}</text>;
-  }
-  if (token.kind === "skull") {
-    return (
-      <g fill="#22180f">
-        <ellipse cx="50" cy="44" rx="15" ry="17" />
-        <circle cx="44" cy="42" r="3.5" fill="#f6f0e4" />
-        <circle cx="56" cy="42" r="3.5" fill="#f6f0e4" />
-        <path d="M43 53 h3.5 v6 h-3.5z M48.2 53 h3.5 v8 h-3.5z M53.5 53 h3.5 v6 h-3.5z" fill="#f6f0e4" />
-      </g>
-    );
-  }
-  if (token.kind === "cultist") return <path d="M50 22c10 6 16 16 16 26 0 8-4 12-8 14 6 3 8 8 8 14v6H34v-6c0-6 2-11 8-14-4-2-8-6-8-14 0-10 6-20 16-26z" fill="#f4e9ff" />;
-  if (token.kind === "tablet") {
-    return (
-      <g fill="#2a261f">
-        <rect x="37" y="24" width="26" height="50" rx="3" />
-        <path d="M43 34h14M43 42h14M43 50h10M43 58h12" stroke="#efe6d4" strokeWidth="2" />
-      </g>
-    );
-  }
-  if (token.kind === "elderThing") {
-    return (
-      <g fill="#e9fff4">
-        <circle cx="50" cy="50" r="5" />
-        <path d="M50 30c4 8 2 14 0 18-2-4-4-10 0-18zM66 40c-6 6-12 6-16 4 6 2 12 0 16-4zM68 60c-8 0-12-4-12-8 4 6 8 8 12 8zM34 60c8 0 12-4 12-8-4 6-8 8-12 8zM34 40c6 6 12 6 16 4-6 2-12 0-16-4z" />
-      </g>
-    );
-  }
-  if (token.kind === "autofail") {
-    return (
-      <g fill="none" stroke="#d3262c" strokeWidth="3.2" strokeLinecap="round">
-        <path d="M50 30c6 6 4 12 0 16" />
-        <path d="M38 36c8 2 10 8 6 14" />
-        <path d="M62 36c-8 2-10 8-6 14" />
-        <path d="M36 54c8-6 20-6 28 0" />
-        <path d="M50 58c-6-4-4-10 0-14" />
-        <circle cx="50" cy="48" r="3" fill="#d3262c" stroke="none" />
-      </g>
-    );
-  }
-  return (
-    <g fill="#3a2a10" stroke="#3a2a10" strokeWidth="1">
-      <path d="M50 28l5 12h12l-10 7 4 12-11-7-11 7 4-12-10-7h12z" />
-      <circle cx="50" cy="49" r="3.2" fill="#f6e7b0" />
-    </g>
-  );
-}
-
-function ink(kind: ChaosToken["kind"]): string {
-  if (kind === "skull") return "#f4efe4";
-  if (kind === "cultist") return "#2c1d55";
-  if (kind === "tablet") return "#b7b1a8";
-  if (kind === "elderThing") return "#1e6a45";
-  if (kind === "autofail") return "#14080c";
-  if (kind === "elderSign") return "#e6c35a";
-  return "#f3ead2";
-}
-
-function rim(kind: ChaosToken["kind"]): string {
-  if (kind === "cultist") return "#6d5a9a";
-  if (kind === "elderThing") return "#8fd0b0";
-  if (kind === "autofail") return "#6a242c";
-  if (kind === "elderSign") return "#f6e2a0";
-  if (kind === "tablet") return "#ded8ce";
-  if (kind === "skull") return "#f7f1e6";
-  return "#f6edd8";
+  return <ChaosCoin kind={token.kind} value={token.value} large={large} label={label} />;
 }
 
 export function ChaosDraw({ token, lang }: { token: ChaosToken; lang: LangMode }) {

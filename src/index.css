@@ -1,11 +1,25 @@
+@font-face {
+  font-family: "Cinzel";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/cinzel-700.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Cinzel";
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+  src: url("/fonts/cinzel-900.ttf") format("truetype");
+}
 :root {
   color-scheme: dark;
   --ink: #100c14;
   --panel: rgba(22, 16, 28, 0.88);
   --panel-solid: #1a1322;
-  --line: rgba(212, 179, 106, 0.35);
-  --gold: #e0c27a;
-  --gold-dim: #a68545;
+  --line: rgba(242, 212, 138, 0.5);
+  --gold: #f0d48a;
+  --gold-dim: #d4a44a;
   --blood: #9c3144;
   --parchment: #f4e7cb;
   --parchment-ink: #2a2118;
@@ -187,7 +201,9 @@ textarea { width: 100%; min-height: 120px; background: #120e16; border: 1px soli
 .loadout-meta, .slot-pips { color: var(--mist); font-size: 0.78rem; }
 .equip-open { display: inline-flex; align-items: center; gap: 0.4rem; border-color: var(--gold); background: rgba(224, 194, 122, 0.16); }
 .equip-open kbd { border: 1px solid var(--gold-dim); border-radius: 4px; padding: 0 0.28rem; font-size: 0.75rem; }
-.stat-tip { position: relative; background: rgba(0,0,0,0.35); border-radius: 999px; padding: 0.12rem 0.45rem; font-size: 0.82rem; }
+.stat-tip { position: relative; display: inline-flex; align-items: center; gap: 0.2rem; background: rgba(0,0,0,0.35); border-radius: 999px; padding: 0.12rem 0.45rem; font-size: 0.82rem; }
+.stat-tip svg { width: 22px; height: 22px; }
+.statline svg { width: 30px; height: auto; }
 .stat-tip em { color: var(--gold); font-style: normal; }
 .stat-tip .tip {
   display: none; position: absolute; left: 0; top: calc(100% + 4px); z-index: 8; min-width: 210px;

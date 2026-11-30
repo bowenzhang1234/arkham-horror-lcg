@@ -12,7 +12,7 @@ export function GameCard({
   selected = false,
   unplayable = false,
   preview = false,
-  theme = "default",
+  theme = "engraving",
   damage,
   horror,
   doom,

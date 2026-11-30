@@ -1,7 +1,7 @@
-import { Card, ICON_IDS, ICON_THEMES, ThemeIcon, IconThemeProvider, type IconId, type IconThemeName } from "../cards-ui/index.ts";
+import { Card, ICON_IDS, ChaosCoin, EngravedIcon, LegacySketch, type IconId } from "../cards-ui/index.ts";
+import { referenceBag } from "../engine/chaos.ts";
 import { studioCards } from "./catalog.ts";
 
-const PROPOSALS = ["engraving", "flat", "deco"] as const;
 const LABELS: Record<IconId, string> = {
   willpower: "Willpower",
   intellect: "Intellect",
@@ -13,7 +13,7 @@ const LABELS: Record<IconId, string> = {
   sanity: "Sanity",
   action: "Action",
   reaction: "Reaction",
-  fast: "Free action",
+  fast: "Free",
   hand: "Hand",
   arcane: "Arcane",
   accessory: "Accessory",
@@ -39,46 +39,100 @@ const LABELS: Record<IconId, string> = {
   autofail: "Auto-fail",
 };
 
+const SAMPLE: IconId[] = ["willpower", "intellect", "combat", "agility", "wild", "elderSign", "health", "sanity", "skull", "autofail"];
+const ZOOM = ["01004", "01001", "01016", "01018", "01060"];
+
 export function IconCompare() {
   const cards = studioCards("zh");
-  const agnes = cards.find((card) => card.id === "01004")!;
-  const gun = cards.find((card) => card.id === "01016")!;
+  const pick = (id: string) => cards.find((card) => card.id === id)!;
+  const faces = referenceBag("standard", ["elderThing"]);
   return (
     <div className="icon-page">
       <header>
         <div>
-          <p className="kicker">Icon proposals</p>
-          <h1>三套原创图标</h1>
-          <p>牌桌仍用现在的图标。选定一套之前不会替换。</p>
+          <p className="kicker">Engraving · now the default</p>
+          <h1>雕版图标</h1>
+          <p>亮金徽章，一个图形一个意思。牌桌、工作室和首页都用这一套。</p>
         </div>
         <a href="/studio.html">返回卡牌</a>
       </header>
-      <div className="icon-columns">
-        {PROPOSALS.map((theme) => (
-          <section key={theme} className={`icon-set icon-set-${theme}`}>
-            <h2>{ICON_THEMES[theme].label}</h2>
-            <div className="icon-grid">
-              {ICON_IDS.map((id) => (
-                <figure key={id}>
-                  <IconThemeProvider theme={theme}>
-                    <span className="icon-lg"><ThemeIcon name={id} /></span>
-                    <span className="icon-sm"><ThemeIcon name={id} /></span>
-                  </IconThemeProvider>
-                  <figcaption>{LABELS[id]}</figcaption>
-                </figure>
-              ))}
-            </div>
-          </section>
+
+      <h2>大尺寸</h2>
+      <div className="sheet-large" id="sheet-large">
+        {ICON_IDS.map((id) => (
+          <figure key={id}>
+            <EngravedIcon name={id} density="detail" />
+            <figcaption>{LABELS[id]}</figcaption>
+          </figure>
         ))}
       </div>
-      <h2>卡面试用</h2>
-      <div className="icon-cards">
-        {PROPOSALS.map((theme) => (
-          <div key={theme} className="icon-pair">
-            <h3>{ICON_THEMES[theme].label}</h3>
-            <Card card={agnes} lang="zh" size="zoom" theme={theme as IconThemeName} />
-            <Card card={gun} lang="zh" size="zoom" theme={theme as IconThemeName} />
+
+      <h2>带数字的徽章</h2>
+      <div className="badge-row" id="badge-row">
+        <EngravedIcon name="willpower" value={5} />
+        <EngravedIcon name="intellect" value={2} />
+        <EngravedIcon name="combat" value={4} />
+        <EngravedIcon name="agility" value={3} />
+        <EngravedIcon name="health" value={7} />
+        <EngravedIcon name="sanity" value={8} />
+        <EngravedIcon name="resource" value={4} mark={false} />
+        <EngravedIcon name="doom" value={3} />
+        <EngravedIcon name="clue" value={2} />
+      </div>
+
+      <h2>20px 辨认</h2>
+      <div className="sheet-small" id="sheet-small">
+        {ICON_IDS.map((id) => (
+          <figure key={id}>
+            <EngravedIcon name={id} density="small" />
+            <figcaption>{LABELS[id]}</figcaption>
+          </figure>
+        ))}
+      </div>
+
+      <h2>之前 / 现在</h2>
+      <div className="before-after" id="before-after">
+        <section>
+          <h3>之前 · 线稿</h3>
+          <div>
+            {SAMPLE.map((id) => (
+              <figure key={id}>
+                <LegacySketch name={id} />
+                <figcaption>{LABELS[id]}</figcaption>
+              </figure>
+            ))}
           </div>
+        </section>
+        <section>
+          <h3>现在 · 铸币</h3>
+          <div>
+            {SAMPLE.map((id) => (
+              <figure key={id}>
+                <EngravedIcon name={id} density="detail" />
+                <figcaption>{LABELS[id]}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
+      </div>
+
+      <h2>放大卡面</h2>
+      <div className="zoom-board" id="zoom-cards">
+        {ZOOM.map((id) => <Card key={id} card={pick(id)} lang="zh" size="zoom" theme="engraving" />)}
+      </div>
+
+      <h2>手牌尺寸</h2>
+      <div className="hand-row" id="hand-row">
+        {ZOOM.map((id) => <Card key={id} card={pick(id)} lang="zh" size="hand" theme="engraving" />)}
+      </div>
+
+      <h2>混乱袋</h2>
+      <div className="chaos-row" id="chaos-row">
+        {faces.map((face) => (
+          <figure key={`${face.kind}-${face.value}`}>
+            <ChaosCoin kind={face.kind} value={face.value} label={face.kind} />
+            <figcaption>×{face.count}</figcaption>
+          </figure>
         ))}
       </div>
     </div>

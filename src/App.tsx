@@ -12,6 +12,7 @@ import { BagContents, ChaosDraw, SkillMath } from "./ui/chaos.tsx";
 import { DeckPicker, LibraryScreen } from "./ui/collection.tsx";
 import { loadLibrary, saveLibrary, type LibraryFile } from "./ui/library.ts";
 import { PileViewer, playerDeckIds, type PileKind } from "./ui/piles.tsx";
+import { EngravedIcon } from "./cards-ui/icons/engraved.tsx";
 import { GameToken } from "./ui/tokens.tsx";
 import { LocationScene } from "./ui/scene.tsx";
 import { EndScreen } from "./ui/end.tsx";
@@ -304,11 +305,12 @@ function Setup({ lang, library, onLibrary, slots, onSlots, onCancel, onStart }: 
                 <img className="pick-art" src={`/illustrations/${id}.jpg`} alt="" />
                 <strong>{lang === "en" ? card.name.en : card.name.zh}</strong>
                 <div className="statline">
-                  <span>{stats.skills.willpower}</span>
-                  <span>{stats.skills.intellect}</span>
-                  <span>{stats.skills.combat}</span>
-                  <span>{stats.skills.agility}</span>
-                  <span>{stats.health}/{stats.sanity}</span>
+                  <EngravedIcon name="willpower" value={stats.skills.willpower} density="small" />
+                  <EngravedIcon name="intellect" value={stats.skills.intellect} density="small" />
+                  <EngravedIcon name="combat" value={stats.skills.combat} density="small" />
+                  <EngravedIcon name="agility" value={stats.skills.agility} density="small" />
+                  <EngravedIcon name="health" value={stats.health} density="small" />
+                  <EngravedIcon name="sanity" value={stats.sanity} density="small" />
                 </div>
               </button>
             );

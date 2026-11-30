@@ -38,7 +38,35 @@ a { color: #e0c27a; }
 .icon-pair .ark-card.portrait { height: 420px; --h: 420px; }
 .icon-pair .ark-card.size-zoom .ark-stat svg { width: 1.7rem; height: 1.7rem; }
 .icon-pair .ark-card.size-zoom .ark-stat b { font-size: 1.45rem; }
-.icon-page h2, .icon-pair h3 { font-family: "Cormorant Garamond", "Noto Serif SC", serif; }
+.icon-page h2, .icon-page h3, .icon-pair h3 { font-family: "Cormorant Garamond", "Noto Serif SC", serif; }
+.sheet-large, .before-after section div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+  gap: 0.8rem 0.4rem;
+}
+.sheet-large svg, .before-after section:last-child svg { width: 84px; height: auto; }
+.sheet-large figure, .before-after figure, .sheet-small figure, .chaos-row figure { margin: 0; display: grid; justify-items: center; gap: 0.25rem; }
+.sheet-large figcaption, .before-after figcaption, .chaos-row figcaption { font-size: 0.72rem; color: #d9d0c4; }
+.badge-row, .chaos-row, .hand-row, .zoom-board { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: flex-end; }
+.badge-row svg { width: 72px; height: auto; }
+.sheet-small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 0.8rem;
+  background: #140e0c;
+  border: 1px solid rgba(240, 212, 138, 0.35);
+  border-radius: 12px;
+  padding: 0.9rem;
+}
+.sheet-small figure { width: 64px; }
+.sheet-small svg { width: 20px; height: auto; }
+.sheet-small figcaption { font-size: 9px; color: #f4ead8; text-align: center; line-height: 1.15; }
+.before-after { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.before-after section:first-child svg { width: 64px; height: 64px; }
+.before-after section:first-child { background: #1a120e; border-radius: 12px; padding: 0.6rem; }
+.chaos-row svg { width: 74px; height: 74px; }
+.zoom-board { align-items: flex-start; }
+.hand-row { align-items: flex-end; background: #100c14; padding: 0.8rem; border-radius: 12px; }
 .icon-page header p:last-child { margin: 0.2rem 0 0; color: #b7adc4; font-size: 0.85rem; }
 .icon-set-engraving { color: #c6a36a; }
 .icon-set-flat { color: #f6f1e6; }
