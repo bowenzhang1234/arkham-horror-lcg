@@ -5,6 +5,12 @@ import { mustCard } from "../engine/registry.ts";
 import { CardImage } from "./art.tsx";
 import { GameToken } from "./tokens.tsx";
 
+function ScenePlate({ code, back, className }: { code: string; back: boolean; className: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <CardImage code={code} back={back} alt="" className={className} />;
+  return <img className={className} alt="" src={`/scenes/${code}${back ? "b" : ""}.jpg`} onError={() => setFailed(true)} />;
+}
+
 export function layoutPos(layout: string[][], id: string): { c: number; r: number } | null {
   for (let r = 0; r < layout.length; r++) {
     const c = layout[r]?.indexOf(id) ?? -1;
@@ -80,11 +86,10 @@ export function LocationScene({
       style={{ ["--dx" as string]: String(shift.x), ["--dy" as string]: String(shift.y) }}
       aria-hidden="true"
     >
-      <CardImage code={picture} back={!revealed} alt="" className="scene-far" />
-      <CardImage code={picture} back={!revealed} alt="" className="scene-mid" />
+      <ScenePlate code={picture} back={!revealed} className="scene-far" />
+      <ScenePlate code={picture} back={!revealed} className="scene-mid" />
       <div className="scene-vignette" />
       <div className="scene-flicker" />
-      <div className="scene-fog">{Array.from({ length: 8 }, (_, index) => <i key={index} />)}</div>
       <div className="scene-caption">
         <strong>{show(def.name)}</strong>
         {place?.inPlay && <GameToken kind="clue" count={place.clues} lang={lang} />}

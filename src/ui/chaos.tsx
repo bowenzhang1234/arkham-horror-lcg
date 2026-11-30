@@ -49,40 +49,52 @@ function Glyph({ token }: { token: Pick<ChaosToken, "kind" | "value"> }) {
       </g>
     );
   }
-  if (token.kind === "elderThing") return <path d="M50 26l4 12 12 2-10 8 4 12-10-7-10 7 4-12-10-8 12-2z" fill="#e7fff6" />;
+  if (token.kind === "elderThing") {
+    return (
+      <g fill="#e9fff4">
+        <circle cx="50" cy="50" r="5" />
+        <path d="M50 30c4 8 2 14 0 18-2-4-4-10 0-18zM66 40c-6 6-12 6-16 4 6 2 12 0 16-4zM68 60c-8 0-12-4-12-8 4 6 8 8 12 8zM34 60c8 0 12-4 12-8-4 6-8 8-12 8zM34 40c6 6 12 6 16 4-6 2-12 0-16-4z" />
+      </g>
+    );
+  }
   if (token.kind === "autofail") {
     return (
-      <g fill="none" stroke="#e23d3d" strokeWidth="3" strokeLinecap="round">
-        <path d="M50 28c8 8 6 14 2 18M36 36c10 4 8 12 2 16M64 36c-10 4-8 12-2 16M34 56c12-8 20-8 32 0" />
-        <circle cx="50" cy="48" r="3.5" fill="#e23d3d" stroke="none" />
+      <g fill="none" stroke="#d3262c" strokeWidth="3.2" strokeLinecap="round">
+        <path d="M50 30c6 6 4 12 0 16" />
+        <path d="M38 36c8 2 10 8 6 14" />
+        <path d="M62 36c-8 2-10 8-6 14" />
+        <path d="M36 54c8-6 20-6 28 0" />
+        <path d="M50 58c-6-4-4-10 0-14" />
+        <circle cx="50" cy="48" r="3" fill="#d3262c" stroke="none" />
       </g>
     );
   }
   return (
-    <g>
-      <path d="M50 22l7 16h16l-13 10 5 16-15-10-15 10 5-16-13-10h16z" fill="#6b4b12" stroke="#fff3c4" strokeWidth="1.2" />
-      <circle cx="50" cy="50" r="3.5" fill="#1a1208" />
+    <g fill="#3a2a10" stroke="#3a2a10" strokeWidth="1">
+      <path d="M50 28l5 12h12l-10 7 4 12-11-7-11 7 4-12-10-7h12z" />
+      <circle cx="50" cy="49" r="3.2" fill="#f6e7b0" />
     </g>
   );
 }
 
 function ink(kind: ChaosToken["kind"]): string {
-  if (kind === "skull") return "#f3ead8";
-  if (kind === "cultist") return "#3c215c";
-  if (kind === "tablet") return "#8e877e";
-  if (kind === "elderThing") return "#1c6658";
-  if (kind === "autofail") return "#12080c";
-  if (kind === "elderSign") return "#e0b34a";
-  return "#f4e2b4";
+  if (kind === "skull") return "#f4efe4";
+  if (kind === "cultist") return "#2c1d55";
+  if (kind === "tablet") return "#b7b1a8";
+  if (kind === "elderThing") return "#1e6a45";
+  if (kind === "autofail") return "#14080c";
+  if (kind === "elderSign") return "#e6c35a";
+  return "#f3ead2";
 }
 
 function rim(kind: ChaosToken["kind"]): string {
-  if (kind === "cultist") return "#b99adf";
-  if (kind === "elderThing") return "#8ed9cb";
-  if (kind === "autofail") return "#7a3038";
-  if (kind === "elderSign") return "#f3d78a";
-  if (kind === "tablet") return "#d5cdc2";
-  return "#e0c07a";
+  if (kind === "cultist") return "#6d5a9a";
+  if (kind === "elderThing") return "#8fd0b0";
+  if (kind === "autofail") return "#6a242c";
+  if (kind === "elderSign") return "#f6e2a0";
+  if (kind === "tablet") return "#ded8ce";
+  if (kind === "skull") return "#f7f1e6";
+  return "#f6edd8";
 }
 
 export function ChaosDraw({ token, lang }: { token: ChaosToken; lang: LangMode }) {
@@ -96,14 +108,10 @@ export function ChaosDraw({ token, lang }: { token: ChaosToken; lang: LangMode }
   }, [token.id]);
   return (
     <div className={`draw-stage phase-${phase}`}>
-      <svg className="draw-hand" viewBox="0 0 140 80" aria-hidden="true">
-        <path d="M18 8c18 18 16 40 14 58 22-6 36-4 50 2 6 8 14 6 16-2-2-20 10-36 6-48-16 4-24-6-32-2-8 8-16 2-22-6-8 8-18-4-32-2z" fill="#ecd7b8" stroke="#6d5340" />
-      </svg>
       <svg className="chaos-bag shaking" viewBox="0 0 220 170" aria-hidden="true">
-        <ellipse cx="110" cy="158" rx="68" ry="8" fill="rgba(0,0,0,.4)" />
-        <path d="M50 74c-6 48 16 74 22 78 36 18 78 8 92-6 10-28 18-70 8-84-22 14-48 16-70 8-18-6-36-4-52 4z" fill="#4a2a1c" stroke="#d7b56a" strokeWidth="2" />
-        <path d="M64 86c28 16 70 12 96-4" fill="none" stroke="#24140e" strokeWidth="8" />
-        <circle cx="112" cy="112" r="9" fill="none" stroke="#e0c27a" />
+        <ellipse cx="110" cy="158" rx="62" ry="7" fill="rgba(0,0,0,.4)" />
+        <path d="M58 78c-4 46 14 70 20 74 32 16 72 6 86-4 8-26 14-64 4-78-20 12-42 14-62 6-16-6-34-4-48 2z" fill="#241812" />
+        <path d="M70 88c24 14 62 10 86-2" fill="none" stroke="#120c0a" strokeWidth="7" />
       </svg>
       <div className="flying-token"><div className="token-spin"><ChaosTokenFace token={token} lang={lang} large /></div></div>
     </div>

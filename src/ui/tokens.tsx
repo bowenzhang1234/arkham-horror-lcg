@@ -11,25 +11,34 @@ const NAMES: Record<GameTokenKind, [string, string]> = {
   horror: ["Horror", "恐惧"],
 };
 
+/** Faces follow the core-set token colors and the icons printed on the cards. */
+const FACE: Record<GameTokenKind, string> = {
+  resource: "#e4b423",
+  clue: "#7ec8d6",
+  doom: "#6a3d86",
+  damage: "#b4232c",
+  horror: "#3d6fbf",
+};
+
 export function GameToken({ kind, count, lang, flash = false }: { kind: GameTokenKind; count: number; lang: LangMode; flash?: boolean }) {
   const name = lang === "en" ? NAMES[kind][0] : NAMES[kind][1];
   const uid = useId().replace(/:/g, "");
   return (
     <span className={`game-token ${kind} ${flash ? "flash" : ""}`} aria-label={`${name} ${count}`}>
       <svg viewBox="0 0 64 64" aria-hidden="true">
-        <ellipse cx="32" cy="36" rx="22" ry="8" fill="rgba(0,0,0,0.35)" />
-        <circle cx="32" cy="30" r="22" fill="#1a120c" />
-        <circle cx="32" cy="30" r="20" fill={`url(#token-${uid})`} />
-        <circle cx="32" cy="30" r="16" fill={face(kind)} />
-        <ellipse cx="26" cy="22" rx="8" ry="4" fill="rgba(255,255,255,0.28)" />
-        <Mark kind={kind} />
         <defs>
-          <radialGradient id={`token-${uid}`} cx="35%" cy="30%" r="70%">
-            <stop offset="0%" stopColor="#fff6e4" />
-            <stop offset="45%" stopColor={rim(kind)} />
-            <stop offset="100%" stopColor="#2a1c12" />
+          <radialGradient id={`token-${uid}`} cx="35%" cy="32%" r="68%">
+            <stop offset="0%" stopColor="#fff8e8" stopOpacity="0.55" />
+            <stop offset="28%" stopColor={FACE[kind]} />
+            <stop offset="100%" stopColor="#1a120c" />
           </radialGradient>
         </defs>
+        <circle cx="32" cy="34" r="24" fill="rgba(0,0,0,0.35)" />
+        <circle cx="32" cy="32" r="24" fill="#14100c" />
+        <circle cx="32" cy="32" r="22" fill={`url(#token-${uid})`} />
+        <circle cx="32" cy="32" r="18" fill={FACE[kind]} />
+        <circle cx="32" cy="32" r="18" fill="none" stroke="rgba(0,0,0,0.45)" strokeWidth="1.2" />
+        <Mark kind={kind} />
       </svg>
       <strong>{count}</strong>
       <span className="token-name">{name}</span>
@@ -37,50 +46,38 @@ export function GameToken({ kind, count, lang, flash = false }: { kind: GameToke
   );
 }
 
-function face(kind: GameTokenKind): string {
-  if (kind === "resource") return "#e2b34a";
-  if (kind === "clue") return "#1f7f8c";
-  if (kind === "doom") return "#c2410c";
-  if (kind === "damage") return "#9f1239";
-  return "#1d6b78";
-}
-
-function rim(kind: GameTokenKind): string {
-  if (kind === "resource") return "#f0d48a";
-  if (kind === "clue") return "#7fd7e4";
-  if (kind === "doom") return "#fb923c";
-  if (kind === "damage") return "#fb7185";
-  return "#5eead4";
-}
-
 function Mark({ kind }: { kind: GameTokenKind }) {
   if (kind === "resource") {
     return (
-      <g fill="#5a3b0c" stroke="#5a3b0c" strokeWidth="1.6">
-        <circle cx="32" cy="30" r="7" fill="none" />
-        <path d="M32 23 v14 M25 30 h14" />
-        <circle cx="32" cy="30" r="2.2" fill="#5a3b0c" stroke="none" />
+      <g fill="none" stroke="#1a1208" strokeWidth="2.4" strokeLinecap="round">
+        <circle cx="32" cy="34" r="6.5" />
+        <path d="M32 22.5 v6" />
       </g>
     );
   }
   if (kind === "clue") {
     return (
-      <g fill="none" stroke="#e8fbff" strokeWidth="2.2">
-        <circle cx="29" cy="28" r="6" />
-        <path d="M34 33 l7 7" strokeLinecap="round" />
+      <g fill="none" stroke="#142028" strokeWidth="2.3" strokeLinecap="round">
+        <circle cx="29" cy="30" r="6" />
+        <path d="M33.5 34.5 l7 7" />
       </g>
     );
   }
   if (kind === "doom") {
-    return <path d="M32 18c4 6 8 8 8 14a8 8 0 1 1-16 0c0-6 4-8 8-14z" fill="#3b1206" />;
+    return (
+      <g>
+        <path d="M32 24c6 2 10 7 10 12s-4 8-10 8-10-3-10-8 4-10 10-12z" fill="#f4eef8" />
+        <path d="M32 27 v12" stroke="#2a1438" strokeWidth="2" />
+      </g>
+    );
   }
   if (kind === "damage") {
-    return <path d="M32 18c6 8 10 10 10 16a10 10 0 1 1-20 0c0-6 4-8 10-16z" fill="#fff1f2" />;
+    return <path d="M32 22 l3 7 7 1-5 5 2 7-7-4-7 4 2-7-5-5 7-1z" fill="#fff6f4" />;
   }
   return (
-    <g fill="none" stroke="#ecfeff" strokeWidth="2">
-      <path d="M24 30c4-6 12-6 16 0s-4 8-8 8-12-2-8-8z" />
-      <circle cx="32" cy="30" r="2" fill="#ecfeff" stroke="none" />
+    <g fill="#f4f8ff">
+      <path d="M24 36c1-8 7-12 12-12 3 0 5 2 5 5v2c2 1 4 3 4 6 0 4-3 7-7 7h-2c-5 0-10-2-12-8z" />
+      <circle cx="34" cy="30" r="1.2" fill="#1a2740" />
     </g>
   );
 }
