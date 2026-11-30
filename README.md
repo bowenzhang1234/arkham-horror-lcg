@@ -2,7 +2,7 @@
 
 A single-player browser table for the **Night of the Zealot** campaign from the **2021 Revised Core Set** of *Arkham Horror: The Card Game*.
 
-**Arkham Horror: The Card Game** is a trademark of Fantasy Flight Games. This project is an unofficial, non-commercial fan work. It is not produced, endorsed, or supported by Fantasy Flight Games or Asmodee. Card text is paraphrased. There is no official art: locations, tokens, and the sigil are original CSS and SVG.
+**Arkham Horror: The Card Game** is a trademark of Fantasy Flight Games. This project is an unofficial, non-commercial fan work. It is not produced, endorsed, or supported by Fantasy Flight Games or Asmodee. Card text is paraphrased. Official card illustrations are included under `public/cards/` for offline play; they were downloaded from ArkhamDB (`https://arkhamdb.com/bundles/cards/<code>.png`, with JPEG files saved as `.jpg` when that is what the URL returns). Revised Core reprint art is used when ArkhamDB has a revised image for that card. All official art and game rights remain with Fantasy Flight Games. Drop a file at `public/art-overrides/<code>.png` (or `.jpg`) to replace a bundled image locally; that folder is gitignored.
 
 Rules timing was checked against [halogenandtoast/ArkhamHorror](https://github.com/halogenandtoast/ArkhamHorror), a mature open-source table. That repository did not ship a license file when this project was written, so none of its code or art was copied. The engine, card data, and interface here are original TypeScript.
 

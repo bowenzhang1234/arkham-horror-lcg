@@ -332,6 +332,7 @@ export interface GameState {
   locationNames: Record<string, L10n>;
   /** Campaign-log ids carried into this scenario. */
   campaignNotes: string[];
+  campaignValues: Record<string, string>;
   /** Enemy definition id -> location to spawn at instead of the card's printed spawn. */
   spawnRedirect: Record<string, string>;
 }
