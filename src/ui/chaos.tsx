@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import { ChaosCoin } from "../cards-ui/icons/engraved.tsx";
+import { ChaosCoin, type IconDensity } from "../cards-ui/icons/engraved.tsx";
 import { referenceBag, tokenLabel, type BagFace } from "../engine/chaos.ts";
 import type { ChaosToken, Difficulty, GameState, LangMode } from "../engine/model.ts";
 import { explainTest } from "../engine/query.ts";
 
-export function ChaosTokenFace({ token, lang, large = false }: { token: Pick<ChaosToken, "kind" | "value">; lang: LangMode; large?: boolean }) {
+export function ChaosTokenFace({ token, lang, large = false, density }: { token: Pick<ChaosToken, "kind" | "value">; lang: LangMode; large?: boolean; density?: IconDensity }) {
   const label = tokenLabel({ id: "face", kind: token.kind, value: token.value }, lang);
-  return <ChaosCoin kind={token.kind} value={token.value} large={large} label={label} />;
+  return <ChaosCoin kind={token.kind} value={token.value} large={large} density={density} label={label} />;
 }
 
 export function ChaosDraw({ token, lang }: { token: ChaosToken; lang: LangMode }) {
@@ -72,7 +72,7 @@ export function BagContents({ difficulty, live, lang, onClose }: {
         <div className="bag-grid">
           {faces.map((face) => (
             <div className="bag-count" key={`${face.kind}-${face.value}`}>
-              <ChaosTokenFace token={{ kind: face.kind, value: face.value }} lang={lang} />
+              <ChaosTokenFace token={{ kind: face.kind, value: face.value }} lang={lang} density="detail" />
               <span>×{face.count}</span>
             </div>
           ))}

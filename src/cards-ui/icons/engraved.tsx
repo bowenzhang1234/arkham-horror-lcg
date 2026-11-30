@@ -9,7 +9,7 @@ export type IconDensity = "detail" | "small";
  * still read at 20px. They are not traced from the published card game.
  */
 
-export type MarkName = IconId | "damage";
+export type MarkName = IconId | "damage" | "cost_badge";
 
 type Metal = {
   face: [string, string, string];
@@ -27,6 +27,7 @@ const GOLD: Metal = {
 };
 
 const METAL: Record<MarkName, Metal> = {
+  cost_badge: GOLD,
   willpower: {
     face: ["#F2E4CC", "#C8AE86", "#7A5A34"],
     rim: ["#F7EDD8", "#C9A36A", "#7A5424", "#2E1C0C"],
@@ -156,8 +157,12 @@ const METAL: Record<MarkName, Metal> = {
 
 const NUMERAL = "Cinzel, 'Cormorant Garamond', Georgia, serif";
 
-/** Painted coins shipped in public/icons/realistic. SVG shapes below stay as fallback. */
-export const PAINTED_ICONS = [
+/**
+ * Painted coins in public/icons/realistic. Keys are filenames.
+ * `charge` and `elderSign` map onto `charges` and `elder_sign`.
+ * SVG shapes below stay as the fallback for anything not listed.
+ */
+export const PAINTED_FILES = [
   "willpower",
   "intellect",
   "combat",
@@ -166,46 +171,128 @@ export const PAINTED_ICONS = [
   "sanity",
   "skull",
   "autofail",
+  "cost_badge",
+  "resource",
+  "hand",
+  "arcane",
+  "ally",
+  "body",
+  "accessory",
+  "ammo",
+  "charges",
+  "wild",
+  "cultist",
+  "tablet",
+  "elder_sign",
 ] as const;
 
-const PAINTED = new Set<string>(PAINTED_ICONS);
+/** 256px masters used on zoom, the studio, and large chaos coins. */
+export const PAINTED_HIRES_FILES = [
+  "willpower",
+  "intellect",
+  "combat",
+  "agility",
+  "health",
+  "sanity",
+  "skull",
+  "autofail",
+  "cost_badge",
+  "resource",
+  "hand",
+  "arcane",
+  "ally",
+  "body",
+  "accessory",
+  "ammo",
+  "charges",
+  "wild",
+  "cultist",
+  "tablet",
+  "elder_sign",
+] as const;
 
-/** Every painted coin also ships a 256px master for zoom and studio. */
-const PAINTED_HIRES = new Set<string>(PAINTED_ICONS);
+const FILE_BY_MARK: Partial<Record<MarkName, (typeof PAINTED_FILES)[number]>> = {
+  willpower: "willpower",
+  intellect: "intellect",
+  combat: "combat",
+  agility: "agility",
+  health: "health",
+  sanity: "sanity",
+  skull: "skull",
+  autofail: "autofail",
+  cost_badge: "cost_badge",
+  resource: "resource",
+  hand: "hand",
+  arcane: "arcane",
+  ally: "ally",
+  body: "body",
+  accessory: "accessory",
+  ammo: "ammo",
+  charge: "charges",
+  wild: "wild",
+  cultist: "cultist",
+  tablet: "tablet",
+  elderSign: "elder_sign",
+};
 
-function paintedSrc(name: string, density: IconDensity): string {
-  const px = density === "detail" && PAINTED_HIRES.has(name) ? 256 : 64;
-  return `/icons/realistic/${name}-${px}.webp`;
+const PAINTED_HIRES = new Set<string>(PAINTED_HIRES_FILES);
+
+function paintedSrc(file: string, density: IconDensity): string {
+  const px = density === "detail" && PAINTED_HIRES.has(file) ? 256 : 64;
+  return `/icons/realistic/${file}-${px}.webp`;
 }
 
 function PaintedCoin({
-  name,
+  file,
   value,
   mark,
+  inset,
   className,
   label,
   density,
 }: {
-  name: string;
+  file: string;
   value?: number | string;
   mark: boolean;
+  inset: boolean;
   className?: string;
   label?: string;
   density: IconDensity;
 }) {
-  const hasValue = mark && value !== undefined && value !== "";
-  const numeral = hasValue ? String(value) : "";
-  const compact = hasValue && density === "small";
+  const pill = !inset && mark && value !== undefined && value !== "";
+  const numeral = value !== undefined && value !== "" ? String(value) : "";
+  const showInset = inset && numeral !== "";
+  const compact = pill && density === "small";
+  const shadowId = `costshadow-${useId().replace(/:/g, "")}`;
   return (
     <svg
       className={className}
-      viewBox={hasValue ? (compact ? "0 0 64 80" : "0 0 64 86") : "0 0 64 64"}
+      viewBox={pill ? (compact ? "0 0 64 80" : "0 0 64 86") : "0 0 64 64"}
       role={label ? "img" : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
     >
-      <image href={paintedSrc(name, density)} width="64" height="64" preserveAspectRatio="xMidYMid meet" />
-      {hasValue && (
+      {showInset && (
+        <defs>
+          <filter id={shadowId} x="-30%" y="-30%" width="160%" height="160%">
+            <feDropShadow dx="0" dy="0.7" stdDeviation="0.55" floodColor="#140c08" floodOpacity="0.9" />
+          </filter>
+        </defs>
+      )}
+      <image href={paintedSrc(file, density)} width="64" height="64" preserveAspectRatio="xMidYMid meet" />
+      {showInset && (
+        <Numeral
+          value={numeral}
+          x={32}
+          y={32.5}
+          size={numeral.length > 1 ? 15 : 20}
+          fill="#f7f1e2"
+          halo="#1a1008"
+          weight={0.35}
+          filter={`url(#${shadowId})`}
+        />
+      )}
+      {pill && (
         <>
           <rect x="8" y={compact ? 60 : 64} width="48" height={compact ? 16 : 18} rx="8" fill="#1a120e" stroke="#c9a36a" strokeWidth="1.1" />
           <Numeral
@@ -241,8 +328,11 @@ export function EngravedIcon({
   const uid = useId().replace(/:/g, "");
   const fromCard = useIconDensity();
   const resolvedDensity = density ?? fromCard;
-  if (PAINTED.has(name)) {
-    return <PaintedCoin name={name} value={value} mark={mark} className={className} label={label} density={resolvedDensity} />;
+  const file = FILE_BY_MARK[name];
+  // Numbered chaos tokens reuse the resource mark with the modifier drawn on a blank coin.
+  const numberedChaos = name === "resource" && !mark && value !== undefined && value !== "";
+  if (file && !numberedChaos) {
+    return <PaintedCoin file={file} value={value} mark={mark} inset={name === "cost_badge"} className={className} label={label} density={resolvedDensity} />;
   }
   const metal = METAL[name] ?? GOLD;
   const hasValue = value !== undefined && value !== "";
@@ -301,6 +391,7 @@ function Numeral({
   fill,
   halo,
   weight,
+  filter,
 }: {
   value: string;
   x: number;
@@ -309,6 +400,7 @@ function Numeral({
   fill: string;
   halo: string;
   weight: number;
+  filter?: string;
 }) {
   return (
     <text
@@ -324,6 +416,7 @@ function Numeral({
       strokeWidth={weight}
       paintOrder="stroke"
       strokeLinejoin="round"
+      filter={filter}
     >
       {value}
     </text>

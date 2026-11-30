@@ -75,6 +75,7 @@ export function CardFace({
     `size-${size}`,
     `lang-${lang}`,
     `faction-${card.faction}`,
+    `type-${card.type}`,
     card.weakness ? "is-weakness" : "",
     card.encounter ? "is-encounter" : "",
     state?.selected ? "is-selected" : "",
@@ -107,7 +108,7 @@ function Portrait({ card, lang, compact, tiny, tight }: { card: CardView; lang: 
   return (
     <>
       <header className="ark-name">
-        {card.cost !== undefined && <EngravedIcon className="ark-cost" name="resource" value={card.cost} mark={false} />}
+        {card.cost !== undefined && <EngravedIcon className="ark-cost" name="cost_badge" value={card.cost} mark={false} />}
         <span className="ark-title">
           <CardName text={card.unique ? `✦ ${card.name}` : card.name} tight={tight} compact={compact} />
           {!tiny && <em>{card.typeLabel}</em>}
@@ -147,7 +148,7 @@ function Landscape({ card, lang, compact, tiny, tight }: { card: CardView; lang:
       </div>
       <div className="ark-side">
         <header className="ark-name">
-          {card.cost !== undefined && <EngravedIcon className="ark-cost" name="resource" value={card.cost} mark={false} />}
+          {card.cost !== undefined && <EngravedIcon className="ark-cost" name="cost_badge" value={card.cost} mark={false} />}
           <span className="ark-title">
             <CardName text={card.unique ? `✦ ${card.name}` : card.name} tight={tight} compact={compact} />
             {(card.subname || card.typeLabel) && <em>{card.subname || card.typeLabel}</em>}

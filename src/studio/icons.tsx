@@ -40,6 +40,29 @@ const LABELS: Record<IconId, string> = {
 };
 
 const SAMPLE: IconId[] = ["willpower", "intellect", "combat", "agility", "wild", "elderSign", "health", "sanity", "skull", "autofail"];
+const REALISTIC: { name: IconId | "cost_badge"; label: string }[] = [
+  { name: "willpower", label: "Willpower" },
+  { name: "intellect", label: "Intellect" },
+  { name: "combat", label: "Combat" },
+  { name: "agility", label: "Agility" },
+  { name: "health", label: "Health" },
+  { name: "sanity", label: "Sanity" },
+  { name: "skull", label: "Skull" },
+  { name: "autofail", label: "Auto-fail" },
+  { name: "cost_badge", label: "Cost" },
+  { name: "resource", label: "Resource" },
+  { name: "hand", label: "Hand" },
+  { name: "arcane", label: "Arcane" },
+  { name: "ally", label: "Ally" },
+  { name: "body", label: "Body" },
+  { name: "accessory", label: "Accessory" },
+  { name: "ammo", label: "Ammo" },
+  { name: "charge", label: "Charges" },
+  { name: "wild", label: "Wild" },
+  { name: "cultist", label: "Cultist" },
+  { name: "tablet", label: "Tablet" },
+  { name: "elderSign", label: "Elder sign" },
+];
 const ZOOM = ["01004", "01001", "01016", "01018", "01060"];
 
 export function IconCompare() {
@@ -50,12 +73,22 @@ export function IconCompare() {
     <div className="icon-page">
       <header>
         <div>
-          <p className="kicker">Engraving · now the default</p>
-          <h1>雕版图标</h1>
-          <p>亮金徽章，一个图形一个意思。牌桌、工作室和首页都用这一套。</p>
+          <p className="kicker">Realistic · painted coins</p>
+          <h1>写实图标</h1>
+          <p>21 枚手绘硬币。放大、工作室和大号混乱标记用 256，手牌和牌桌小图标用 64。</p>
         </div>
         <a href="/studio.html">返回卡牌</a>
       </header>
+
+      <h2>写实全套</h2>
+      <div className="sheet-large" id="realistic-sheet">
+        {REALISTIC.map((icon) => (
+          <figure key={icon.name}>
+            <EngravedIcon name={icon.name} value={icon.name === "cost_badge" ? 4 : undefined} density="detail" />
+            <figcaption>{icon.label}</figcaption>
+          </figure>
+        ))}
+      </div>
 
       <h2>四个技能</h2>
       <div className="focus-row" id="skills-focus">
@@ -95,7 +128,8 @@ export function IconCompare() {
         <EngravedIcon name="agility" value={3} />
         <EngravedIcon name="health" value={7} />
         <EngravedIcon name="sanity" value={8} />
-        <EngravedIcon name="resource" value={4} mark={false} />
+        <EngravedIcon name="cost_badge" value={4} density="detail" />
+        <EngravedIcon name="resource" density="detail" />
         <EngravedIcon name="doom" value={3} />
         <EngravedIcon name="clue" value={2} />
       </div>

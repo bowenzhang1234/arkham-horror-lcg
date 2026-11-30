@@ -177,7 +177,15 @@
 }
 .ark-fit-stack { display: flex; flex-direction: column; min-height: 0; height: 100%; width: 100%; }
 .ark-fit { flex: 1 1 auto; min-height: 0; height: auto; overflow: hidden; font-family: "Noto Serif SC", "Cormorant Garamond", serif; font-size: 15px; line-height: 1.35; }
-.ark-elder { display: flex; gap: 0.3rem; align-items: flex-start; margin: 0.25rem 0 0; font-weight: 700; }
+.ark-elder { display: flex; gap: 0.3rem; align-items: flex-start; margin: 0.25rem 0 0; font-weight: 700; flex: 0 0 auto; }
+.ark-card.landscape.size-zoom.type-investigator .ark-parchment {
+  padding: 0.22rem 0.4rem 0.28rem;
+  margin-top: 0.16rem;
+}
+.ark-card.landscape.size-zoom.type-investigator .ark-fit { line-height: 1.26; }
+.ark-card.landscape.size-zoom.type-investigator .ark-elder { margin-top: 0.12rem; }
+.ark-card.landscape.size-zoom.type-investigator .ark-stats { margin-top: 0.14rem; gap: 0.16rem; }
+.ark-card.landscape.size-zoom.type-investigator .ark-traits { margin-top: 0.12rem; }
 .ark-elder .ark-mark { color: #6a3d12; }
 .ark-elder svg { width: 1.15rem; height: 1.15rem; }
 .ark-card.lang-en .ark-fit, .ark-rich.en { font-family: "Cormorant Garamond", serif; }

@@ -32,7 +32,7 @@ export function FitText({ text, lang }: { text: string; lang: CardLang }) {
     let size = 15;
     el.style.fontSize = `${size}px`;
     let guard = 0;
-    while (el.scrollHeight > el.clientHeight + 1 && size > 9 && guard < 24) {
+    while (el.scrollHeight > el.clientHeight && size > 8 && guard < 28) {
       size -= 0.5;
       el.style.fontSize = `${size}px`;
       guard += 1;
