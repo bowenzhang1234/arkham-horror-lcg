@@ -369,6 +369,7 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
   const [bagOpen, setBagOpen] = useState(false);
   const [spend, setSpend] = useState(false);
   const [showMap, setShowMap] = useState(false);
+  const [story, setStory] = useState<string | null>(null);
   const resources = useRef(player.resources);
   useEffect(() => {
     if (player.resources < resources.current) {
@@ -467,8 +468,8 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
         </div>
       </section>
       <aside className="side">
-        <StoryCard id={game.agenda[game.agendaIndex] ?? "01105"} kicker={lang === "en" ? "Agenda" : "密谋"} show={show} extra={<GameToken kind="doom" count={game.doom} lang={lang} />} />
-        <StoryCard id={game.act[game.actIndex] ?? "01108"} kicker={lang === "en" ? "Act" : "场景"} show={show} />
+        <StoryCard id={game.agenda[game.agendaIndex] ?? "01105"} kicker={lang === "en" ? "Agenda" : "密谋"} show={show} extra={<GameToken kind="doom" count={game.doom} lang={lang} />} onOpen={setStory} />
+        <StoryCard id={game.act[game.actIndex] ?? "01108"} kicker={lang === "en" ? "Act" : "场景"} show={show} onOpen={setStory} />
         <div className="panel log">
           {[...game.log].slice(-12).reverse().map((entry) => (
             <div key={entry.id} className={entry.tone}>{lang === "en" ? entry.en : entry.zh}</div>
@@ -533,6 +534,7 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
         </div>
       </section>
       {game.resolution && <EndScreen game={game} lang={lang} onTitle={onContinue} onRestart={onRestart} />}
+      {story && <StoryReader id={story} lang={lang} show={show} onClose={() => setStory(null)} />}
       {((game.skillTest && game.skillTest.step !== "commit") || game.pending || game.soak) && !game.resolution && (
         <div className="overlay">
           <div className="modal">
@@ -731,7 +733,7 @@ function CardFace({ defId, lang, selected, legal, dragId, fan, onDragBegin, onCl
   const icons = Object.entries(def.icons).flatMap(([skill, count]) => Array.from({ length: count ?? 0 }, () => skill));
   return (
     <article
-      className={`playing-card ${def.faction} ${selected ? "selected" : ""} ${legal ? "legal" : ""}`}
+      className={`playing-card ${def.faction} is-${def.type} ${selected ? "selected" : ""} ${legal ? "legal" : ""}`}
       style={fan !== undefined ? { transform: `rotate(${fan}deg)` } : undefined}
       draggable={!!dragId}
       onDragStart={(event) => {
@@ -798,16 +800,43 @@ function pipLabel(skill: string, lang: LangMode): string {
   return lang === "en" ? pair[0] : pair[1];
 }
 
-function StoryCard({ id, kicker, show, extra }: { id: string; kicker: string; show: (t: L10n) => string; extra?: ReactNode }) {
+function StoryCard({ id, kicker, show, extra, onOpen }: { id: string; kicker: string; show: (t: L10n) => string; extra?: ReactNode; onOpen: (id: string) => void }) {
   const def = mustCard(id);
+  const name = show(def.name);
   return (
-    <div className={`panel ${kicker === "Act" || kicker === "场景" ? "act" : "agenda"}`}>
-      <CardImage code={id} alt={def.name.en} className="story-thumb" />
+    <div
+      className={`panel ${kicker === "Act" || kicker === "场景" ? "act" : "agenda"}`}
+      role="button"
+      tabIndex={0}
+      onClick={() => onOpen(id)}
+      onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onOpen(id); } }}
+    >
+      <CardImage code={id} alt={name} className="story-thumb" />
       <div className="story-copy">
         <div className="kicker">{kicker}</div>
-        <strong>{show(def.name)}</strong>
+        <strong>{name}</strong>
         {extra}
         <p>{show(def.text)}</p>
+      </div>
+    </div>
+  );
+}
+
+function StoryReader({ id, lang, show, onClose }: { id: string; lang: LangMode; show: (t: L10n) => string; onClose: () => void }) {
+  const def = mustCard(id);
+  const zh = lang === "zh";
+  const name = show(def.name);
+  const kind = def.type === "act" ? (zh ? "场景" : "Act") : (zh ? "密谋" : "Agenda");
+  return (
+    <div className="overlay" onClick={onClose}>
+      <div className="story-sheet" onClick={(event) => event.stopPropagation()}>
+        <CardImage code={id} alt={name} className={zh ? "story-art" : "story-full"} />
+        <div className="story-read">
+          <div className="kicker">{kind}</div>
+          <h2>{name}</h2>
+          <p>{show(def.text)}</p>
+          <button className="primary" onClick={onClose}>{zh ? "返回" : "Return"}</button>
+        </div>
       </div>
     </div>
   );
