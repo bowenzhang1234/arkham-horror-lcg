@@ -27,37 +27,42 @@ const GOLD: Metal = {
 
 const METAL: Record<MarkName, Metal> = {
   willpower: {
-    face: ["#FFF6DC", "#FFD056", "#F0A018"],
-    rim: ["#FFF8E6", "#FFC44A", "#E09010", "#8A4C08"],
-    ink: "#6A2C00",
-    hatch: true,
+    face: ["#F2E4CC", "#C8AE86", "#7A5A34"],
+    rim: ["#F7EDD8", "#C9A36A", "#7A5424", "#2E1C0C"],
+    ink: "#1C120C",
+    hatch: false,
   },
   intellect: {
-    face: ["#F4FEFF", "#8EEDF8", "#2AB8CE"],
-    rim: ["#F7FEFF", "#7AE8F6", "#149AB4", "#0A5568"],
-    ink: "#073038",
-    hatch: true,
+    face: ["#E8E6DC", "#B7B2A4", "#5E584C"],
+    rim: ["#F3F0E6", "#C4BBA6", "#6E6858", "#242018"],
+    ink: "#1A1612",
+    hatch: false,
   },
   combat: {
-    face: ["#FFF4F1", "#FFB0A4", "#F25C4C"],
-    rim: ["#FFF7F5", "#FF8A7C", "#E02828", "#8C1218"],
-    ink: "#6A1014",
-    hatch: true,
+    face: ["#F0E0D4", "#C4A090", "#7A5044"],
+    rim: ["#F6E8DE", "#C48A78", "#7A3A32", "#2A1210"],
+    ink: "#1A100E",
+    hatch: false,
   },
   agility: {
-    face: ["#F3FFF7", "#96F0B4", "#2EBE62"],
-    rim: ["#F7FFF9", "#74E898", "#1A9844", "#0C5828"],
-    ink: "#0C3A1C",
-    hatch: true,
+    face: ["#E8E4D4", "#B4AE96", "#5E5844"],
+    rim: ["#F3EFE2", "#C2B896", "#6A6248", "#242014"],
+    ink: "#16140E",
+    hatch: false,
   },
   wild: GOLD,
   elderSign: GOLD,
-  health: GOLD,
+  health: {
+    face: ["#E8D8D4", "#C4A098", "#6A4038"],
+    rim: ["#F4E4DE", "#C47870", "#7A3030", "#2A1010"],
+    ink: "#3A1214",
+    hatch: false,
+  },
   sanity: {
-    face: ["#F4F8FF", "#B7D0FF", "#5B8EF2"],
-    rim: ["#F7FBFF", "#9EBEFF", "#2E66D8", "#16367A"],
-    ink: "#102A58",
-    hatch: true,
+    face: ["#E4E6EA", "#B0B4BC", "#5C616A"],
+    rim: ["#F2F3F5", "#C8CCD2", "#6A7078", "#22262C"],
+    ink: "#1A1C20",
+    hatch: false,
   },
   action: GOLD,
   reaction: GOLD,
@@ -166,7 +171,6 @@ export function EngravedIcon({
   label?: string;
 }) {
   const uid = useId().replace(/:/g, "");
-  if (name === "health") return <HeartBadge uid={uid} density={density} value={value} className={className} label={label} />;
   const metal = METAL[name] ?? GOLD;
   const hasValue = value !== undefined && value !== "";
   const numeral = hasValue ? String(value) : "";
@@ -212,49 +216,6 @@ export function EngravedIcon({
           <circle cx="32" cy="32" r="22.6" />
         </clipPath>
       </defs>
-    </svg>
-  );
-}
-
-function HeartBadge({
-  uid,
-  density,
-  value,
-  className,
-  label,
-}: {
-  uid: string;
-  density: IconDensity;
-  value?: number | string;
-  className?: string;
-  label?: string;
-}) {
-  const heart = "M32 58C14 44 6 34 6 22 6 13 13 7 21 7c5 0 8 3 11 7 3-4 6-7 11-7 8 0 15 6 15 15 0 12-8 22-26 36z";
-  const numeral = value === undefined || value === "" ? "" : String(value);
-  return (
-    <svg className={className} viewBox="0 0 64 66" role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
-      <defs>
-        <linearGradient id={`hrim-${uid}`} x1="0.1" y1="0" x2="0.9" y2="1">
-          <stop offset="0%" stopColor="#FFF4F0" />
-          <stop offset="34%" stopColor="#FF8A80" />
-          <stop offset="70%" stopColor="#E53935" />
-          <stop offset="100%" stopColor="#8E1518" />
-        </linearGradient>
-        <linearGradient id={`hface-${uid}`} x1="0.2" y1="0" x2="0.8" y2="1">
-          <stop offset="0%" stopColor="#FFB0A8" />
-          <stop offset="46%" stopColor="#F44336" />
-          <stop offset="100%" stopColor="#C62828" />
-        </linearGradient>
-      </defs>
-      <path d={heart} transform="translate(0 2)" fill="rgba(0,0,0,0.38)" />
-      <path d={heart} fill={`url(#hrim-${uid})`} />
-      <path d={heart} transform="translate(32 32) scale(0.82) translate(-32 -32)" fill={`url(#hface-${uid})`} />
-      <path d="M18 18c4-6 8-6 10-2" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity="0.8" />
-      <ellipse cx="22" cy="16" rx="7" ry="3" fill="#fff" opacity="0.45" />
-      {density === "detail" && (
-        <path d="M32 16c1 4 1 8 0 14" fill="none" stroke="#7A1218" strokeWidth="1.3" strokeLinecap="round" opacity="0.55" />
-      )}
-      {numeral && <Numeral value={numeral} x={32} y={36} size={22} fill="#FFF8F6" halo="#7A1218" weight={2.2} />}
     </svg>
   );
 }
@@ -352,41 +313,53 @@ function Shape({ name, density, tone }: { name: MarkName; density: IconDensity; 
   const detail = density === "detail";
   if (name === "willpower") {
     return (
-      <g fill={tone}>
-        <path d="M14 40C14 22 22 8 36 10c8 1 12 8 10 14l8 5-8 5c2 4 0 10-6 12l-2 12H26l2-10C18 46 14 44 14 40z" />
-        {detail && <circle cx="38" cy="24" r="1.8" fill="#fff6dc" />}
+      <g>
+        <path fill="#241810" d="M14 46l2-16c2-14 12-18 20-14 4-4 8 2 6 8l10 4-10 6c2 6-2 12-8 14l-2 10H22l2-8c-8 0-10-2-10-4z" />
+        <path fill="#100C0A" d="M24 34c6 2 10 8 8 14-8-2-12-8-8-14z" />
+        <path fill="#E4D2B4" d="M22 22c8-8 18-6 22 2-6-4-14-4-18 2-2 1-3 0-4-4z" />
+        <path fill="#E4D2B4" d="M40 22l12 6-10 5z" />
+        <ellipse cx="34" cy="26" rx="6.2" ry="4.8" fill="#0A0806" />
+        {detail && <ellipse cx="35" cy="26.4" rx="1.8" ry="1.2" fill="#667446" />}
+        {detail && <path d="M26 16c2 6 0 10-3 11" fill="none" stroke="#6A2420" strokeWidth="0.9" />}
       </g>
     );
   }
   if (name === "intellect") {
     return (
-      <g fill={tone}>
-        <path d="M6 16 L30 24 V52 L6 44 Z" />
-        <path d="M58 16 L34 24 V52 L58 44 Z" />
-        {detail && <path d="M14 30h10M40 30h10M14 38h8" fill="none" stroke="#e7fbff" strokeWidth="1.8" strokeLinecap="round" />}
+      <g>
+        <path fill="#4A3828" d="M16 10h30c2 0 4 2 4 4v36c0 2-2 4-4 4H16V10z" />
+        <path fill="#1C140E" d="M16 10h7v44h-7z" />
+        <path fill="#C4A484" d="M26 16h18v8H26z" />
+        <path fill="#8C6A48" d="M26 28h18v20H26z" />
+        <path fill="#D8C6A4" d="M42 18h8v6h-8zM42 38h8v6h-8z" />
+        <path fill="#6A5438" d="M44 20h4v2h-4zM44 40h4v2h-4z" />
+        {detail && <path d="M28 34c6 2 10 1 14-2" fill="none" stroke="#5A2018" strokeWidth="1.2" />}
+        {detail && <path d="M30 40c3 4 2 6-1 5" fill="none" stroke="#2C4030" strokeWidth="0.9" />}
       </g>
     );
   }
   if (name === "combat") {
     return (
-      <g fill={tone}>
-        <rect x="16" y="22" width="11" height="12" rx="5" />
-        <rect x="28" y="14" width="11" height="18" rx="5" />
-        <rect x="40" y="18" width="11" height="14" rx="5" />
-        <path d="M12 30h42c2 12-2 22-12 24H22C10 52 8 42 12 30z" />
-        <path d="M8 36c-6 3-5 13 2 15 5 1 8-3 8-8v-8c0-2-4-2-10 1z" />
+      <g>
+        <path fill="#C8B09A" d="M20 38c-2-14 8-22 16-16 2-8 12-10 16-2 6-2 12 6 8 14 4 4 4 14-2 18-6 6-16 8-24 4-10-2-14-8-14-18z" />
+        <path fill="#5C382E" d="M22 36h26c0 10-6 16-13 16S22 46 22 36z" />
+        <path d="M26 26v10M34 22v14M42 26v10" fill="none" stroke="#3A241C" strokeWidth="1.5" strokeLinecap="round" />
+        <path fill="#9A7864" d="M12 40c-6 4-4 14 4 14 4 0 7-4 7-9v-8c0-2-5-1-7 1-2 1-3 1-4 2z" />
+        <path d="M30 24l7 14" fill="none" stroke="#6A1814" strokeWidth="1.6" />
+        {detail && <path d="M24 40c8 2 16 0 20-4" fill="none" stroke="#8A2420" strokeWidth="1.6" />}
       </g>
     );
   }
   if (name === "agility") {
     return (
-      <path
-        fill={tone}
-        fillRule={detail ? "evenodd" : "nonzero"}
-        d={detail
-          ? "M22 6h14v20h18c8 0 10 6 10 12v6H26v8h-12v-10c0-4 4-6 8-6V6z M26 12h6v5h-6z"
-          : "M22 6h14v20h18c8 0 10 6 10 12v6H26v8h-12v-10c0-4 4-6 8-6V6z"}
-      />
+      <g>
+        <path fill="#3A3026" d="M20 8h16v18h16c8 0 10 6 10 12v8H24v8H12V38c0-5 4-7 8-7V8z" />
+        <path fill="#6A5844" d="M22 10h12v16h14c6 0 8 4 8 9v6H22V10z" />
+        <path fill="#D4C2A4" d="M24 12h8v8H24z" />
+        <path fill="#1A140E" d="M12 42h50v5H24v7H12z" />
+        {detail && <path d="M28 16l6 12" fill="none" stroke="#2A1810" strokeWidth="1.3" />}
+        {detail && <path d="M40 30c6 2 10 5 12 9" fill="none" stroke="#5A2418" strokeWidth="1.1" />}
+      </g>
     );
   }
   if (name === "wild") {
@@ -475,14 +448,27 @@ function Shape({ name, density, tone }: { name: MarkName; density: IconDensity; 
   if (name === "rogue") {
     return <path fill={tone} fillRule="evenodd" d="M6 26 H58 V36 C48 48 40 42 32 36 C24 42 16 48 6 36 Z M18 30 a6 6 0 1 0 .1 0 M40 30 a6 6 0 1 0 .1 0" />;
   }
+  if (name === "health") {
+    return (
+      <g>
+        <path fill="#6E2430" d="M24 38c-4 10 2 20 12 20 12 0 16-12 12-20-6 6-12 8-16 4-4 4-8 2-8-4z" />
+        <path fill="#8A3840" d="M34 40c8-2 16 2 14 12-6 6-14 4-16-4-1-3 0-6 2-8z" />
+        <path fill="#A45050" d="M14 30c-4-8 2-16 10-12 0 6-4 10-8 12-1 0-2 0-2 0z" />
+        <path fill="#8A4044" d="M40 24c8-6 16 0 12 8-6-2-10-4-12-8z" />
+        <path fill="#C46860" d="M28 22c-2-10 8-16 16-10 4 4 2 10-2 12l-6 2c-2-2-6-2-8-4z" />
+        <path d="M20 34h24" fill="none" stroke="#3A1014" strokeWidth="1.6" />
+        {detail && <path d="M32 28v16" fill="none" stroke="#4A1820" strokeWidth="1.1" />}
+      </g>
+    );
+  }
   if (name === "sanity") {
     return (
-      <g fill={tone}>
-        <path d="M12 34c0-12 6-20 14-20 4 0 6 3 6 6v24c-6 4-14 2-16-4-3-4-4-6-4-6z" />
-        <path d="M52 34c0-12-6-20-14-20-4 0-6 3-6 6v24c6 4 14 2 16-4 3-4 4-6 4-6z" />
-        {detail && (
-          <path d="M18 30c4 3 6 2 8-2M38 28c4 3 6 2 8-1" fill="none" stroke="#d6e6ff" strokeWidth="1.6" strokeLinecap="round" />
-        )}
+      <g>
+        <path fill="#D4CEC4" d="M12 32c0-12 7-20 16-18 3 1 4 4 4 7v18c-7 5-15 3-17-2-2-3-3-4-3-5z" />
+        <path fill="#C2BBB0" d="M52 32c0-12-7-20-16-18-3 1-4 4-4 7v18c7 5 15 3 17-2 2-3 3-4 3-5z" />
+        <path fill="#A8A094" d="M20 44h24c-2 7-8 10-12 10s-10-3-12-10z" />
+        <path d="M18 28c5 2 7 0 9-4M18 36c6 2 9 0 11-3M36 26c5 3 7 1 9-3M36 36c5 2 9 1 11-2" fill="none" stroke="#4A453C" strokeWidth="1.35" strokeLinecap="round" />
+        {detail && <path d="M24 22c2 5 1 7-2 5" fill="none" stroke="#6A3844" strokeWidth="0.8" />}
       </g>
     );
   }
@@ -548,14 +534,13 @@ function Shape({ name, density, tone }: { name: MarkName; density: IconDensity; 
   if (name === "skull") {
     return (
       <g>
-        <ellipse cx="22" cy="32" rx="9" ry="10" fill="#b8ff78" />
-        <ellipse cx="44" cy="31" rx="9" ry="10" fill="#d4ff9a" />
-        <path
-          fill={tone}
-          fillRule="evenodd"
-          d="M32 4C14 4 6 18 6 32v10h10v16h8l3-10h10l3 10h8V42h10V32C58 18 50 4 32 4z M12 22h16v18H12z M36 20h16v18H36z M16 44l5 10h5l-3-10z M26 44l4 12h5l-2-12z M36 44l5 11h5l-3-11z"
-        />
-        <path d="M34 6 L24 20 L34 18 L28 32" fill="none" stroke="#eaffc0" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <path fill="#E4D6C2" d="M30 5c-16 1-24 14-22 28 1 8 6 13 11 15l1 10h8l-2-8h6l3 10h8l-1-12c7-2 14-8 14-18C58 14 48 4 30 5z" />
+        <path fill="#100C0A" d="M15 24c2-6 10-8 14-2 2 4 0 10-4 12-6 2-12-3-10-10z" />
+        <path fill="#080604" d="M35 21c5-6 14-4 16 3 2 6-2 12-8 12-6 0-10-6-8-15z" />
+        <path fill="#3A2E24" d="M27 34l5 8h-3l-2 5h5l1-5h4l-5-8z" />
+        <path fill="#F4E8D6" d="M18 46h5v7h-5zM25 46h4v10h-4zM32 46h3v6h-3zM38 46h6v5h-6z" />
+        <path d="M36 7L26 22l8-2-6 14" fill="none" stroke="#3A3028" strokeWidth="1.4" strokeLinejoin="round" />
+        {detail && <path d="M18 32c3 5 1 7-2 5" fill="none" stroke="#3E5A34" strokeWidth="1.1" />}
       </g>
     );
   }
@@ -582,12 +567,15 @@ function Shape({ name, density, tone }: { name: MarkName; density: IconDensity; 
   if (name === "autofail") {
     return (
       <g>
-        <circle cx="34" cy="38" r="16" fill="#12080a" />
-        <ellipse cx="28" cy="32" rx="5" ry="3.2" fill="#5c2428" />
-        <rect x="31" y="22" width="5" height="8" rx="1" fill="#1a0c0e" />
-        <path d="M34 22c4-8 10-8 8-2" fill="none" stroke="#f0c56a" strokeWidth="2.4" strokeLinecap="round" />
-        <circle cx="42" cy="16" r="3.4" fill="#ff9a2a" />
-        <circle cx="42" cy="16" r="1.6" fill="#fff4c8" />
+        <circle cx="34" cy="40" r="16" fill="#161210" />
+        <ellipse cx="28" cy="34" rx="6" ry="3.6" fill="#3A322C" />
+        <circle cx="26" cy="44" r="1.5" fill="#6A5848" />
+        <circle cx="40" cy="46" r="1.5" fill="#6A5848" />
+        <path d="M40 30c7 4 9 10 5 14" fill="none" stroke="#6A2018" strokeWidth="2" />
+        <rect x="31" y="24" width="6" height="8" rx="1" fill="#2A2420" />
+        <path d="M34 24c3-7 10-8 12-3" fill="none" stroke="#C4A878" strokeWidth="2.2" strokeLinecap="round" />
+        <circle cx="46" cy="18" r="2.8" fill="#A84820" />
+        <circle cx="46" cy="18" r="1.1" fill="#F0D8B0" />
       </g>
     );
   }
