@@ -1,0 +1,106 @@
+import { orientationFor, type CardLang, type CardSkill, type CardView } from "../cards-ui/index.ts";
+import type { CardDef } from "../engine/model.ts";
+import { mustCard } from "../engine/registry.ts";
+import { traitLine } from "./copy.ts";
+
+const TYPE_LABEL: Record<string, [string, string]> = {
+  investigator: ["Investigator", "调查员"],
+  asset: ["Asset", "支援"],
+  event: ["Event", "事件"],
+  skill: ["Skill", "技能"],
+  enemy: ["Enemy", "敌人"],
+  treachery: ["Treachery", "诡计"],
+  location: ["Location", "地点"],
+  agenda: ["Agenda", "密谋"],
+  act: ["Act", "场景"],
+  scenario: ["Scenario", "冒险"],
+};
+
+const CLASS_ZH: Record<string, string> = {
+  guardian: "守护者",
+  seeker: "探求者",
+  rogue: "流浪者",
+  mystic: "潜修者",
+  survivor: "求生者",
+  neutral: "中立",
+  mythos: "神话",
+};
+
+export function toCardView(def: CardDef, lang: CardLang, extra: {
+  face?: "front" | "back";
+  damage?: number;
+  horror?: number;
+  usesLeft?: number;
+  usesMax?: number;
+} = {}): CardView {
+  const zh = lang === "zh";
+  const skills = skillList(def);
+  const back = extra.face === "back" && def.type === "investigator";
+  const spoken = splitElder(zh ? def.text.zh : def.text.en);
+  const usesKind = def.uses?.type;
+  const knownUse = usesKind === "ammo" || usesKind === "charge" || usesKind === "secret" || usesKind === "supply";
+  return {
+    id: def.id,
+    name: zh ? def.name.zh : def.name.en,
+    subname: back ? (zh ? "牌组背面" : "Deck back") : def.subname ? (zh ? def.subname.zh : def.subname.en) : undefined,
+    type: def.type,
+    typeLabel: zh ? TYPE_LABEL[def.type]?.[1] ?? def.type : TYPE_LABEL[def.type]?.[0] ?? def.type,
+    faction: def.faction,
+    orientation: orientationFor(def.type),
+    cost: def.cost,
+    traits: traitLine(def.traits, lang),
+    rules: back ? investigatorBack(def, lang) : spoken.rules,
+    elder: back ? undefined : spoken.elder,
+    skills,
+    statLine: def.investigator ? (["willpower", "intellect", "combat", "agility"] as const).map((skill) => ({ skill, value: def.investigator!.skills[skill] })) : undefined,
+    slots: def.slots,
+    hands: def.hands,
+    health: def.health ?? def.investigator?.health,
+    sanity: def.sanity ?? def.investigator?.sanity,
+    shroud: def.location?.shroud,
+    threshold: threshold(def, lang),
+    fight: def.enemy?.fight,
+    evade: def.enemy?.evade,
+    uses: knownUse && def.uses ? { kind: usesKind, max: extra.usesMax ?? def.uses.amount, left: extra.usesLeft } : undefined,
+    weakness: !!def.basicWeakness || (def.type === "treachery" && !def.encounterSet),
+    encounter: def.faction === "mythos" || !!def.encounterSet || ["enemy", "agenda", "act", "location", "scenario"].includes(def.type),
+    unique: def.unique,
+    art: def.type === "scenario" ? "/illustrations/01111.jpg" : `/illustrations/${def.id}.jpg`,
+  };
+}
+
+function splitElder(text: string): { rules: string; elder?: string } {
+  const match = text.match(/^(.*?)(?:远古印记|Elder Sign)\s*[:：]\s*(.*)$/s);
+  if (!match) return { rules: text };
+  return { rules: (match[1] ?? "").trim(), elder: (match[2] ?? "").trim() };
+}
+
+function skillList(def: CardDef): CardSkill[] {
+  return Object.entries(def.icons).flatMap(([skill, count]) => (
+    count ? [{ skill: skill as CardSkill["skill"], count }] : []
+  ));
+}
+
+function threshold(def: CardDef, lang: CardLang): CardView["threshold"] {
+  const zh = lang === "zh";
+  if (def.type === "agenda" && def.agendaDoom) return { kind: "doom", value: def.agendaDoom, label: zh ? "毁灭" : "Doom" };
+  if (def.type === "act" && def.actClues) return { kind: "clue", value: def.actClues, label: zh ? "线索" : "Clues" };
+  return undefined;
+}
+
+function investigatorBack(def: CardDef, lang: CardLang): string {
+  const info = def.investigator;
+  if (!info) return lang === "zh" ? def.text.zh : def.text.en;
+  const zh = lang === "zh";
+  const options = info.options.map((option) => {
+    const names = option.factions.map((faction) => (zh ? CLASS_ZH[faction] ?? faction : faction)).join(zh ? "、" : ", ");
+    return `${names} 0–${option.max}`;
+  });
+  const required = info.required.map((id) => {
+    const card = mustCard(id);
+    return zh ? card.name.zh : card.name.en;
+  });
+  return zh
+    ? `牌组 ${info.deckSize} 张。${options.join("；")}。必须包含：${required.join("、")}。`
+    : `Deck size ${info.deckSize}. ${options.join("; ")}. Required: ${required.join(", ")}.`;
+}

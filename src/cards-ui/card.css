@@ -1,0 +1,462 @@
+@font-face {
+  font-family: "Cinzel";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/cinzel-700.ttf") format("truetype");
+}
+.ark-slot { display: inline-block; max-width: 100%; }
+.ark-card {
+  --accent: #6e6254;
+  --ink: #f0e6d2;
+  --plate: #14110e;
+  --brass: #b08948;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: var(--w);
+  height: var(--h);
+  box-sizing: border-box;
+  padding: 0.45rem;
+  color: #f0e6d2;
+  background:
+    radial-gradient(120% 70% at 50% -8%, rgba(196, 160, 96, 0.16), transparent 42%),
+    radial-gradient(70% 55% at 100% 110%, color-mix(in srgb, var(--accent) 34%, transparent), transparent 52%),
+    radial-gradient(80% 70% at 0% 100%, rgba(0, 0, 0, 0.55), transparent 48%),
+    linear-gradient(168deg, #2c241c 0%, var(--plate) 46%, #090807 100%);
+  border: 1px solid #6a4e2c;
+  border-radius: 16px;
+  box-shadow:
+    inset 0 0 0 1px rgba(212, 176, 112, 0.32),
+    inset 0 0 28px rgba(0, 0, 0, 0.62),
+    0 12px 24px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  text-align: left;
+}
+.ark-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  border-radius: inherit;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 16V5h11' fill='none' stroke='%23c4a36a' stroke-width='1.3'/%3E%3Cpath d='M7 13c2.2-3.4 6-5 9.2-3.2' fill='none' stroke='%238a6840' stroke-width='0.8'/%3E%3Cpath d='M5 9c2.4.6 3.6 2.8 2.8 5.2' fill='none' stroke='%236a5030' stroke-width='0.7'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M29 16V5H18' fill='none' stroke='%23c4a36a' stroke-width='1.3'/%3E%3Cpath d='M25 13c-2.2-3.4-6-5-9.2-3.2' fill='none' stroke='%238a6840' stroke-width='0.8'/%3E%3Cpath d='M27 9c-2.4.6-3.6 2.8-2.8 5.2' fill='none' stroke='%236a5030' stroke-width='0.7'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 16v11h11' fill='none' stroke='%23c4a36a' stroke-width='1.3'/%3E%3Cpath d='M7 19c2.2 3.4 6 5 9.2 3.2' fill='none' stroke='%238a6840' stroke-width='0.8'/%3E%3Cpath d='M5 23c2.4-.6 3.6-2.8 2.8-5.2' fill='none' stroke='%236a5030' stroke-width='0.7'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M29 16v11H18' fill='none' stroke='%23c4a36a' stroke-width='1.3'/%3E%3Cpath d='M25 19c-2.2 3.4-6 5-9.2 3.2' fill='none' stroke='%238a6840' stroke-width='0.8'/%3E%3Cpath d='M27 23c-2.4-.6-3.6-2.8-2.8-5.2' fill='none' stroke='%236a5030' stroke-width='0.7'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: 5px 5px, right 5px top 5px, left 5px bottom 5px, right 5px bottom 5px, center;
+  background-size: 22px 22px, 22px 22px, 22px 22px, 22px 22px, 160px 160px;
+  opacity: 0.72;
+  mix-blend-mode: soft-light;
+}
+.ark-card > * { position: relative; z-index: 1; }
+.ark-card.faction-guardian { --accent: #1d4e58; }
+.ark-card.faction-seeker { --accent: #8a5a28; }
+.ark-card.faction-rogue { --accent: #1c5a38; }
+.ark-card.faction-mystic { --accent: #4a3268; }
+.ark-card.faction-survivor { --accent: #6e2c28; }
+.ark-card.faction-neutral { --accent: #5c564e; }
+.ark-card.faction-mythos { --accent: #5a2428; }
+.ark-card.is-encounter { --plate: #120c0e; }
+.ark-card.is-weakness { --plate: #16130f; border-style: dashed; border-color: #7a5a32; }
+.ark-card.size-hand { --w: 156px; --h: 214px; }
+.ark-card.size-pile { --w: 210px; --h: 300px; }
+.ark-card.size-zoom { --w: 320px; --h: 460px; }
+.ark-card.size-map-mini { --w: 132px; --h: 168px; }
+.ark-card.landscape.size-hand { --w: 280px; --h: 150px; }
+.ark-card.landscape.size-pile { --w: 360px; --h: 190px; }
+.ark-card.landscape.size-zoom { --w: 560px; --h: 300px; }
+.ark-card.landscape.size-map-mini { --w: 220px; --h: 112px; }
+.ark-card.landscape.size-zoom.type-investigator { --w: 840px; --h: 372px; }
+.ark-card.landscape.size-hand.type-investigator { --w: 480px; --h: 204px; }
+.ark-card.is-hover { transform: translateY(-8px); box-shadow: inset 0 0 0 1px rgba(240,215,140,.2), 0 18px 30px rgba(0,0,0,.4); }
+.ark-card.is-selected { outline: 3px solid #f0d78c; box-shadow: 0 0 0 4px rgba(240, 215, 140, 0.28), 0 12px 28px rgba(0,0,0,.4); }
+.ark-card.is-exhausted { filter: saturate(0.25) brightness(0.72); transform: rotate(90deg); }
+.ark-card.is-unplayable { filter: grayscale(0.9) brightness(0.72); }
+.ark-card.is-hover.is-exhausted { transform: rotate(90deg) translateY(-6px); }
+.ark-name { display: flex; gap: 0.35rem; align-items: center; min-width: 0; font-size: 1rem; }
+.ark-title { min-width: 0; flex: 1 1 auto; }
+.ark-name strong {
+  display: block;
+  font-family: "Noto Serif SC", "Cormorant Garamond", serif;
+  font-size: 1rem;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+}
+.ark-card.size-zoom .ark-name { font-size: 1.35rem; }
+.ark-card.size-zoom .ark-name strong { font-size: 1em; }
+.ark-card.size-hand .ark-name,
+.ark-card.size-pile .ark-name,
+.ark-card.size-map-mini .ark-name { gap: 0.2rem; align-items: center; }
+.ark-card.size-hand,
+.ark-card.size-pile,
+.ark-card.size-map-mini { padding: 0.26rem 0.3rem; }
+.ark-name em { display: block; color: color-mix(in srgb, var(--accent) 42%, #e4d3ae); font-size: 0.72rem; font-style: normal; }
+.ark-card.size-hand .ark-name em,
+.ark-card.size-pile .ark-name em,
+.ark-card.size-map-mini .ark-name em {
+  font-size: 0.58rem;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ark-card.portrait, .ark-card.landscape { display: flex; width: var(--w); }
+.ark-card { --pip: 2.15rem; }
+.ark-card.size-zoom { --pip: 2.85rem; }
+.ark-card.size-pile { --pip: 1.45rem; }
+.ark-card.size-hand, .ark-card.size-map-mini { --pip: 1.15rem; }
+.ark-head { display: flex; flex-direction: column; gap: 0.04rem; min-width: 0; }
+.ark-type {
+  display: block;
+  color: color-mix(in srgb, var(--accent) 42%, #e4d3ae);
+  font-size: 0.72rem;
+  font-style: normal;
+  line-height: 1.1;
+}
+.ark-card.size-hand .ark-type,
+.ark-card.size-pile .ark-type,
+.ark-card.size-map-mini .ark-type {
+  font-size: 0.58rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ark-cost {
+  flex: 0 0 auto;
+  width: var(--pip);
+  height: var(--pip);
+  display: block;
+  background: none;
+  box-shadow: none;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45));
+}
+.ark-threshold {
+  flex: 0 0 auto;
+  width: auto;
+  height: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.12em;
+  background: none;
+  box-shadow: none;
+  filter: none;
+  font-size: 1em;
+  font-weight: 700;
+  line-height: 1;
+  color: inherit;
+}
+.ark-threshold svg { width: 1em; height: 1em; display: block; }
+.ark-threshold b { font-size: 1em; font-weight: 700; line-height: 1; font-family: inherit; }
+.ark-commits, .ark-vitals {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  margin-left: auto;
+}
+.ark-commits { gap: 0.08rem; }
+.ark-vitals { gap: 0.18rem; }
+.ark-commits i {
+  width: var(--pip);
+  height: var(--pip);
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45));
+}
+.ark-commits i svg { width: 100%; height: 100%; display: block; }
+.ark-vital { align-items: center; }
+.ark-card.type-investigator .ark-vital svg { width: 1.15rem; height: 1.15rem; }
+.ark-card.type-investigator .ark-vital .ark-num { font-size: 1.15rem; line-height: 1; }
+.ark-card.landscape.size-zoom.type-investigator .ark-vital svg { width: 1.35rem; height: 1.35rem; }
+.ark-card.landscape.size-zoom.type-investigator .ark-vital .ark-num { font-size: 1.35rem; }
+.ark-head, .ark-traits, .ark-foot, .ark-type { flex-shrink: 0; }
+.ark-card.portrait .ark-art { flex: 1 1 auto; height: auto; min-height: 0; }
+.ark-card.portrait.size-hand .ark-art,
+.ark-card.portrait.size-map-mini .ark-art { flex: 1 1 auto; height: auto; min-height: 52px; margin-top: 0.08rem; }
+.ark-card.portrait.size-pile .ark-art,
+.ark-card.portrait.size-zoom .ark-art { flex: 1 1 auto; height: auto; min-height: 88px; margin-top: 0.08rem; }
+.ark-card.portrait.size-pile .ark-parchment,
+.ark-card.portrait.size-zoom .ark-parchment { flex: 0 1 auto; max-height: 42%; min-height: 0; }
+.ark-art {
+  position: relative;
+  flex: 0 0 57%;
+  min-height: 0;
+  margin-top: 0.3rem;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #100c0a;
+  box-shadow: inset 0 0 0 1px rgba(240, 212, 138, 0.55);
+  display: grid;
+  place-items: center;
+}
+.ark-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+  object-position: center;
+}
+.ark-art-empty {
+  width: 100%;
+  height: 100%;
+  background:
+    radial-gradient(circle at 30% 30%, rgba(224, 194, 122, 0.18), transparent 46%),
+    repeating-linear-gradient(135deg, rgba(255,255,255,0.03) 0 8px, transparent 8px 16px),
+    #1a120e;
+}
+.ark-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 46%, rgba(0,0,0,0.55) 100%);
+  pointer-events: none;
+}
+.ark-skills {
+  position: absolute;
+  right: 0.25rem;
+  top: 0.3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.ark-card svg,
+.game-token svg,
+.chaos-token {
+  shape-rendering: geometricPrecision;
+}
+.ark-skills i, .ark-key svg, .ark-mark svg, .ark-stat svg, .ark-vital svg {
+  display: block;
+  fill: currentColor;
+}
+.ark-skills i {
+  width: 1.45rem;
+  height: 1.45rem;
+  border-radius: 0;
+  background: transparent;
+  color: #f4ead8;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,0.45));
+}
+.ark-skills i svg { width: 1.4rem; height: 1.4rem; }
+.ark-card.size-zoom .ark-skills i { width: 1.7rem; height: 1.7rem; }
+.ark-card.size-zoom .ark-skills i svg { width: 1.65rem; height: 1.65rem; }
+.ark-card.size-map-mini .ark-skills i, .ark-card.size-map-mini .ark-skills i svg { width: 0.95rem; height: 0.95rem; }
+.ark-traits { margin: 0.28rem 0 0; color: #cbb892; font-size: 0.72rem; letter-spacing: 0.04em; }
+.ark-card.size-hand .ark-traits,
+.ark-card.size-pile .ark-traits,
+.ark-card.size-map-mini .ark-traits {
+  margin: 0.08rem 0 0;
+  font-size: 0.58rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ark-parchment {
+  margin-top: 0.3rem;
+  flex: 1 1 auto;
+  min-height: 0;
+  background:
+    linear-gradient(180deg, rgba(232, 214, 180, 0.06), transparent 22%),
+    linear-gradient(180deg, rgba(22, 16, 14, 0.18), rgba(8, 6, 5, 0.62));
+  color: #f0e6d2;
+  border-radius: 6px;
+  padding: 0.35rem 0.4rem;
+  overflow: hidden;
+  display: flex;
+  box-shadow: inset 0 0 0 1px rgba(176, 140, 80, 0.2), inset 0 12px 18px rgba(0, 0, 0, 0.32);
+  border-top: 1px solid rgba(196, 162, 96, 0.32);
+}
+.ark-fit-stack { display: flex; flex-direction: column; min-height: 0; height: 100%; width: 100%; font-size: 15px; font-weight: 400; line-height: 1.35; }
+.ark-fit { flex: 1 1 auto; min-height: 0; height: auto; overflow: hidden; font-family: "Noto Serif SC", "Cormorant Garamond", serif; font-size: inherit; font-weight: inherit; line-height: inherit; color: #f0e6d2; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.72); }
+.ark-elder { display: block; margin: 0.25rem 0 0; font-size: inherit; font-weight: inherit; line-height: inherit; flex: 0 0 auto; color: #e8dec8; }
+.ark-card.landscape.size-zoom.type-investigator .ark-parchment {
+  padding: 0.22rem 0.4rem 0.28rem;
+  margin-top: 0.16rem;
+}
+.ark-card.landscape.size-zoom.type-investigator .ark-fit-stack { line-height: 1.26; }
+.ark-card.landscape.size-zoom.type-investigator .ark-elder { margin-top: 0.12rem; }
+.ark-card.landscape.size-zoom.type-investigator .ark-stats { margin-top: 0.14rem; gap: 0.16rem; }
+.ark-card.landscape.size-zoom.type-investigator .ark-traits { margin-top: 0.12rem; }
+.ark-elder .ark-key { font-weight: inherit; }
+.ark-elder .ark-key svg { width: 1.05em; height: 1.05em; vertical-align: -0.2em; }
+.ark-card.lang-en .ark-fit, .ark-rich.en { font-family: "Cormorant Garamond", serif; }
+.ark-key { font-weight: 700; }
+.ark-key svg { display: inline-block; width: 1.05em; height: 1.05em; vertical-align: -0.2em; margin-right: 0.15rem; }
+.ark-flavor { display: block; margin-top: 0.25rem; font-style: italic; color: #cbb892; }
+.ark-foot { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; margin-top: 0.28rem; }
+.ark-card.size-hand .ark-foot,
+.ark-card.size-pile .ark-foot,
+.ark-card.size-map-mini .ark-foot { gap: 0.18rem; margin-top: 0.1rem; }
+.ark-mark, .ark-vital {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: #f4ead8;
+}
+.ark-num {
+  font-family: Cinzel, "Cormorant Garamond", serif;
+  font-weight: 700;
+  font-size: var(--pip);
+  line-height: 1;
+  color: #fff6dc;
+  -webkit-text-stroke: 0.4px #3a2208;
+}
+.ark-mark svg { width: var(--pip); height: var(--pip); }
+.ark-vital svg { width: var(--pip); height: auto; }
+.ark-card.landscape.size-hand .ark-split,
+.ark-card.landscape.size-pile .ark-split,
+.ark-card.landscape.size-map-mini .ark-split { grid-template-columns: 66% minmax(0, 1fr); gap: 0.28rem; }
+.ark-card.landscape.size-zoom.type-investigator .ark-split { grid-template-columns: 46% minmax(0, 1fr); gap: 0.75rem; }
+.ark-card.landscape.size-hand.type-investigator .ark-split,
+.ark-card.landscape.size-map-mini.type-investigator .ark-split { grid-template-columns: 38% minmax(0, 1fr); gap: 0.45rem; }
+.ark-card.type-investigator .ark-name { gap: 0.9rem; }
+.ark-card.type-investigator .ark-vitals { flex: 0 0 auto; }
+.ark-card.landscape.size-zoom.type-investigator .ark-role { margin-top: 0.7rem; }
+.ark-hero-side {
+  justify-content: space-between;
+  height: 100%;
+  gap: 0.2rem;
+}
+.ark-hero-top { display: flex; flex-direction: column; gap: 0.65rem; min-width: 0; }
+.ark-hero-side .ark-name { align-items: center; }
+.ark-card.type-investigator .ark-hero-side .ark-title strong { font-size: 0.78rem; line-height: 1; font-weight: 700; }
+.ark-hero-side .ark-vital svg,
+.ark-hero-side .ark-vital .ark-num { width: 0.78rem; height: 0.78rem; font-size: 0.78rem; }
+.ark-role, .ark-class {
+  margin: 0;
+  color: #e4d3ae;
+  font-size: 0.62rem;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+}
+.ark-hero-side .ark-stats {
+  margin-top: 0;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0 0.55rem;
+}
+.ark-card.landscape.size-hand.type-investigator .ark-hero-side .ark-stats {
+  gap: 0.7rem;
+  padding: 0 0.85rem;
+}
+.ark-card.landscape.size-hand.type-investigator .ark-hero-side .ark-stat {
+  gap: 0.18rem;
+}
+.ark-card.landscape.size-hand.type-investigator .ark-hero-side .ark-stat svg {
+  width: 44px;
+  height: 44px;
+}
+.ark-stat-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.55rem;
+  height: 1.15rem;
+  padding: 0 0.32rem;
+  border-radius: 999px;
+  background: #140e0c;
+  color: #f7f1e2;
+  border: 1px solid #c9a36a;
+  font-family: Cinzel, "Cormorant Garamond", serif;
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.7);
+}
+.ark-hero-side .ark-stat svg { width: 1.05rem; height: auto; }
+.ark-hero-side .ark-class {
+  display: block;
+  text-align: center;
+  padding: 0 0.7rem;
+  white-space: nowrap;
+}
+.ark-class-sep {
+  font-style: normal;
+  margin: 0 0.14rem;
+}
+.ark-card.landscape.size-pile .ark-stat svg { width: 1.6rem; }
+.ark-card.landscape.size-hand .ark-stat svg,
+.ark-card.landscape.size-map-mini .ark-stat svg { width: 1.12rem; }
+.ark-vital.health, .ark-vital.sanity { color: inherit; }
+.ark-badge, .ark-slot-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  border-radius: 999px;
+  padding: 0.05rem 0.35rem;
+  background: rgba(0,0,0,0.35);
+}
+.ark-badge.health { color: #f0b4b4; }
+.ark-badge.sanity { color: #b9c8f5; }
+.ark-split { display: grid; grid-template-columns: 57% minmax(0, 1fr); gap: 0.45rem; height: 100%; min-height: 0; }
+.ark-split.art-second { grid-template-columns: minmax(0, 1fr) 57%; }
+.ark-card.landscape.size-hand .ark-split,
+.ark-card.landscape.size-pile .ark-split,
+.ark-card.landscape.size-map-mini .ark-split { grid-template-columns: 66% minmax(0, 1fr); gap: 0.28rem; }
+.ark-card.landscape.size-hand .ark-split.art-second,
+.ark-card.landscape.size-pile .ark-split.art-second,
+.ark-card.landscape.size-map-mini .ark-split.art-second { grid-template-columns: minmax(0, 1fr) 66%; }
+.ark-split .ark-art { height: 100%; margin-top: 0; flex: none; }
+.ark-split.art-second .ark-art { order: 2; }
+.ark-side { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.ark-side .ark-parchment { flex: 1; }
+.ark-stats { display: flex; gap: 0.28rem; margin-top: 0.28rem; }
+.ark-stat {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+  color: var(--accent);
+}
+.ark-stat svg { width: 2.05rem; height: auto; }
+.ark-card.size-zoom .ark-stat svg { width: 2.45rem; }
+.ark-card.size-hand .ark-stat svg, .ark-card.size-map-mini .ark-stat svg { width: 1.35rem; }
+.ark-card.landscape.size-hand .ark-name strong { font-size: 0.78rem; line-height: 1.05; }
+.ark-card.landscape .ark-stats { flex-wrap: nowrap; }
+.ark-tokens { position: absolute; left: 0.4rem; bottom: 0.4rem; display: flex; gap: 0.2rem; }
+.ark-token {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.08rem;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: #f6edd8;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.ark-token svg { width: 22px; height: 22px; }
+.ark-token b { font-family: Cinzel, "Cormorant Garamond", serif; line-height: 1; }
+.ark-zoom-layer {
+  position: fixed;
+  z-index: 70;
+  left: 50%;
+  top: 12vh;
+  transform: translateX(-50%);
+  pointer-events: none;
+  filter: drop-shadow(0 24px 40px rgba(0,0,0,.55));
+}
+.ark-card.lang-en .ark-name strong,
+.ark-card.lang-en .ark-fit { font-family: "Cormorant Garamond", "Noto Serif SC", serif; }
+.ark-card.landscape.size-hand.type-investigator .ark-hero-side .ark-title strong,
+.ark-card.landscape.size-map-mini.type-investigator .ark-hero-side .ark-title strong,
+.ark-card.landscape.size-hand.type-investigator .ark-hero-side .ark-vital .ark-num,
+.ark-card.landscape.size-map-mini.type-investigator .ark-hero-side .ark-vital .ark-num {
+  font-size: 0.72rem;
+  line-height: 1;
+  height: auto;
+  width: auto;
+}
+.ark-card.landscape.size-hand.type-investigator .ark-hero-side .ark-vital svg,
+.ark-card.landscape.size-map-mini.type-investigator .ark-hero-side .ark-vital svg {
+  width: 0.72rem;
+  height: 0.72rem;
+  flex: 0 0 0.72rem;
+}
