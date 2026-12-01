@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ROADMAP } from "./content/roadmap.ts";
 import { collection, newCampaign, parseDeckJson, upgradeCost, validateDeck, type SlotLine } from "./engine/deck.ts";
 import type { CampaignState, CardInst, Difficulty, GameState, L10n, LangMode } from "./engine/model.ts";
@@ -96,25 +97,25 @@ export default function App() {
 
   return (
     <div className="shell">
-      <header className="topbar">
+      <header className={`topbar ${screen === "play" ? "is-play" : ""}`}>
         <div className="brand">
           <Sigil />
           <div>
             <h1>{lang === "en" ? "Night of the Zealot" : "狂热之夜"}</h1>
-            <p>{lang === "en" ? "A personal fan table for the Revised Core Set" : "修订版核心的个人粉丝牌桌"}</p>
+            {screen !== "play" && <p>{lang === "en" ? "A personal fan table for the Revised Core Set" : "修订版核心的个人粉丝牌桌"}</p>}
           </div>
         </div>
-        <div className="lang">
-          <button onClick={() => setScreen("library")}>{lang === "en" ? "Collection" : "收藏"}</button>
-          {screen !== "play" && (["zh", "en"] as const).map((mode) => (
-            <button key={mode} className="lang-toggle" aria-pressed={lang === mode} onClick={() => setLang(mode)}>
-              {mode === "zh" ? "中文" : "English"}
-            </button>
-          ))}
-          {game && screen === "play" && (
-            <button onClick={() => setRulesOpen((open) => !open)}>{lang === "en" ? "Rules" : "规则提示"}</button>
-          )}
-        </div>
+        <div id="table-chrome" className="table-chrome" />
+        {screen !== "play" && (
+          <div className="lang">
+            <button onClick={() => setScreen("library")}>{lang === "en" ? "Collection" : "收藏"}</button>
+            {(["zh", "en"] as const).map((mode) => (
+              <button key={mode} className="lang-toggle" aria-pressed={lang === mode} onClick={() => setLang(mode)}>
+                {mode === "zh" ? "中文" : "English"}
+              </button>
+            ))}
+          </div>
+        )}
       </header>
       {screen === "home" && (
         <Home
@@ -365,6 +366,10 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
   const [spend, setSpend] = useState(false);
   const [showMap, setShowMap] = useState(false);
   const [moveNote, setMoveNote] = useState<string | null>(null);
+  const [chromeSlot, setChromeSlot] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    setChromeSlot(document.getElementById("table-chrome"));
+  }, []);
   const [story, setStory] = useState<string | null>(null);
   const [gear, setGear] = useState(false);
   const [heroFace, setHeroFace] = useState<"front" | "back" | null>(null);
@@ -465,9 +470,9 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
           </div>
         </div>
       </section>
-      <section className="stage">
-        <div className="stage-bar panel">
-          <div>
+      {chromeSlot && createPortal(
+        <div className="stage-bar">
+          <div className="stage-title">
             <div className="kicker">{lang === "en" ? `Round ${game.round}` : `第 ${game.round} 轮`}</div>
             <h2>{show(game.scenarioName)}</h2>
           </div>
@@ -475,15 +480,16 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
           <button aria-pressed={showMap} onClick={() => setShowMap((open) => !open)}>{showMap ? (lang === "en" ? "Scene" : "场景") : (lang === "en" ? "Map" : "地图")}</button>
           <button onClick={() => setBagOpen(true)}>{lang === "en" ? "Chaos bag" : "混乱袋"}</button>
           <button onClick={() => setPile("deck")}>{lang === "en" ? "Deck" : "牌组"} {playerDeckIds(game, player.id).length}</button>
-        </div>
+        </div>,
+        chromeSlot,
+      )}
+      <section className="stage">
         <div className={`stage-view ${showMap ? "is-map" : "is-scene"}`}>
           {!showMap && (
             <LocationPlay
               game={game}
               locationId={player.locationId}
               lang={lang}
-              phase={phase}
-              round={game.round}
               actions={actions}
               note={moveNote}
               onCommand={(action) => onCommand(action.command)}
@@ -534,14 +540,17 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
           </div>
         </div>
         <div className="hand">
-          {player.hand.map((iid) => {
+          {player.hand.map((iid, index) => {
             const playable = actions.some((action) => action.command.type === "play" && action.command.cardIid === iid);
             const selected = picked.includes(iid);
             const choosing = game.phase === "mulligan" || game.skillTest?.step === "commit";
+            const fan = (index - (player.hand.length - 1) / 2) * 1.5;
             return (
               <div
                 key={iid}
                 className={`hand-card ${selected ? "is-selected" : ""} ${choosing && picked.length > 0 && !selected ? "is-dim" : ""}`}
+                style={{ ["--fan" as string]: `${fan}deg` }}
+                tabIndex={0}
                 draggable={playable}
                 onDragStart={(event) => {
                   if (!playable) return;
@@ -556,7 +565,7 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
                 }}
               >
                 {selected && <span className="check">✓</span>}
-                <GameCard defId={game.cards[iid]!.defId} lang={lang} size="hand" preview selected={selected} unplayable={!playable && !choosing} />
+                <GameCard defId={game.cards[iid]!.defId} lang={lang} size="hand" selected={selected} unplayable={!playable && !choosing} />
               </div>
             );
           })}
@@ -854,7 +863,6 @@ function StoryReader({ id, lang, show, progress, onClose }: {
   const def = mustCard(id);
   const zh = lang === "zh";
   const name = show(def.name);
-  const kind = def.type === "act" ? (zh ? "场景" : "Act") : (zh ? "密谋" : "Agenda");
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -866,14 +874,10 @@ function StoryReader({ id, lang, show, progress, onClose }: {
     <div className="overlay story-overlay" onClick={onClose}>
       <div className="story-sheet" role="dialog" aria-modal="true" aria-label={name} onClick={(event) => event.stopPropagation()}>
         <GameCard defId={id} lang={lang} size="zoom" />
-        <div className="story-read">
-          <div className="kicker">{kind}</div>
-          <h2>{name}</h2>
-          <p className="story-progress-line">{progress}</p>
-          <p>{show(def.text)}</p>
-          <p className="loc-alt">{zh ? def.text.en : def.text.zh}</p>
+        <footer className="story-bar">
+          <span className="story-progress-line">{progress}</span>
           <button className="primary" type="button" onClick={onClose}>{zh ? "关闭" : "Close"}</button>
-        </div>
+        </footer>
       </div>
     </div>
   );

@@ -42,7 +42,20 @@ test("agenda modal, face-up discard, and the location stage", async ({ page }) =
   expect(fit).toBe("cover");
   expect(filter === "none" || filter === "").toBe(true);
   await expect(page.locator(".loc-name")).toContainText("书房");
+  await expect(page.locator(".loc-stats")).not.toContainText("Study");
   await expect(page.locator(".loc-rules")).toContainText("门");
+  await expect(page.locator(".loc-copy")).not.toContainText("The door");
+  await expect(page.locator(".topbar")).toContainText("狂热之夜");
+  await expect(page.locator(".stage-bar")).toContainText("聚集于此");
+  await expect(page.locator(".stage-bar")).toContainText("调查阶段");
+  await expect(page.locator(".topbar").getByRole("button", { name: "收藏", exact: true })).toHaveCount(0);
+  await expect(page.locator(".topbar").getByRole("button", { name: "规则提示" })).toHaveCount(0);
+  const headerGap = await page.evaluate(() => {
+    const brand = document.querySelector(".brand h1")!.getBoundingClientRect();
+    const bar = document.querySelector(".stage-bar")!.getBoundingClientRect();
+    return Math.abs((brand.top + brand.height / 2) - (bar.top + bar.height / 2));
+  });
+  expect(headerGap).toBeLessThan(12);
   await expect(page.locator(".minimap-links line")).toHaveCount(4);
   await expect(page.locator(".minimap-cell.here")).toContainText("书房");
   await expect(page.locator(".story-summary.agenda")).toContainText("点击查看");
@@ -60,11 +73,68 @@ test("agenda modal, face-up discard, and the location stage", async ({ page }) =
   await expect(page.locator(".sts-sheet")).toHaveCount(0);
   await page.locator(".story-summary.agenda").click();
   await expect(page.locator(".story-sheet .ark-card")).toBeVisible();
-  await expect(page.locator(".story-read")).toContainText("到底发生了什么");
+  await expect(page.locator(".story-sheet .story-read")).toHaveCount(0);
+  await expect(page.locator(".story-bar")).toContainText("毁灭 0/3");
+  await expect(page.locator(".story-bar")).toContainText("关闭");
+  await expect(page.locator(".story-sheet")).not.toContainText("When it flips");
   await page.keyboard.press("Escape");
   await expect(page.locator(".story-sheet")).toHaveCount(0);
   await page.locator(".minimap-cell.locked").first().click();
   await expect(page.locator(".loc-note")).toBeVisible();
+});
+
+async function strayLanguage(page: import("@playwright/test").Page, lang: "zh" | "en") {
+  return page.evaluate((language) => {
+    const roots = [...document.querySelectorAll(".table, .story-sheet, .sts-sheet, .equip-sheet, .hero-sheet, .inspect-sheet, .modal")];
+    const hits: string[] = [];
+    for (const root of roots) {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let node = walker.nextNode();
+      while (node) {
+        const value = (node.textContent ?? "").replace(/\s+/g, " ").trim();
+        const el = node.parentElement;
+        node = walker.nextNode();
+        if (!value || !el) continue;
+        const style = getComputedStyle(el);
+        if (style.display === "none" || style.visibility === "hidden" || Number(style.opacity) === 0) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.width < 1 || rect.height < 1) continue;
+        if (language === "zh") {
+          const words = value.match(/[A-Za-z]{3,}/g);
+          if (words) hits.push(`${words.join(", ")} ← ${value.slice(0, 48)}`);
+        } else if (/[\u3400-\u9fff]/.test(value)) {
+          hits.push(value.slice(0, 48));
+        }
+      }
+    }
+    return hits.slice(0, 12);
+  }, lang);
+}
+
+test("gameplay stays in one language", async ({ page }) => {
+  const save = withDiscard(playing);
+  for (const lang of ["zh", "en"] as const) {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript(({ blob, language }) => {
+      localStorage.setItem("notz-lang", language);
+      localStorage.setItem("notz-save-v1", JSON.stringify(blob));
+    }, { blob: save, language: lang });
+    await page.goto("/");
+    await page.waitForSelector(".table");
+    expect(await strayLanguage(page, lang), `${lang} table`).toEqual([]);
+    await page.locator(".pile-icon.discard").click();
+    await page.locator(".sts-sheet").waitFor();
+    expect(await strayLanguage(page, lang), `${lang} discard`).toEqual([]);
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("e");
+    await page.locator(".equip-sheet").waitFor();
+    expect(await strayLanguage(page, lang), `${lang} equipment`).toEqual([]);
+    await page.keyboard.press("Escape");
+    await page.locator(".story-summary.agenda").click();
+    await page.locator(".story-sheet").waitFor();
+    expect(await strayLanguage(page, lang), `${lang} agenda`).toEqual([]);
+    await page.keyboard.press("Escape");
+  }
 });
 
 test("collection uses gothic cards", async ({ page }) => {
@@ -82,6 +152,28 @@ test("collection uses gothic cards", async ({ page }) => {
   await expect(page.locator(".library-detail .ark-card.size-zoom")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator(".library-detail")).toHaveCount(0);
+  const overlaps = await page.locator(".library-card-btn").evaluateAll((cards) => {
+    const boxes = cards.map((card) => {
+      const rect = card.getBoundingClientRect();
+      return { text: (card.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 18), rect };
+    });
+    const hits: string[] = [];
+    for (let i = 0; i < boxes.length; i++) {
+      for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i]!;
+        const b = boxes[j]!;
+        const overlap = a.rect.left < b.rect.right - 2 && a.rect.right > b.rect.left + 2 && a.rect.top < b.rect.bottom - 2 && a.rect.bottom > b.rect.top + 2;
+        if (!overlap) continue;
+        const area = Math.max(0, Math.min(a.rect.right, b.rect.right) - Math.max(a.rect.left, b.rect.left))
+          * Math.max(0, Math.min(a.rect.bottom, b.rect.bottom) - Math.max(a.rect.top, b.rect.top));
+        if (area < 12) continue;
+        hits.push(`${a.text} ∩ ${b.text}`);
+      }
+    }
+    return hits.slice(0, 8);
+  });
+  expect(overlaps).toEqual([]);
+  await expect(page.locator(".library-card-btn.is-wide").first()).toBeVisible();
 });
 
 test("captures chapter 1 review shots", async ({ page }) => {
@@ -100,16 +192,19 @@ test("captures chapter 1 review shots", async ({ page }) => {
   }, save);
   await page.goto("/?shot=zh");
   await page.waitForSelector(".loc-name");
-  await page.screenshot({ path: "/opt/cursor/artifacts/ch1-table-1440-v3.png" });
-  await page.locator(".story-summary.agenda").click();
-  await page.locator(".story-sheet .ark-card").waitFor();
-  await page.screenshot({ path: "/opt/cursor/artifacts/ch1-agenda-modal-v3.png" });
+  await page.screenshot({ path: "/opt/cursor/artifacts/ch1-table-1440-v4.png" });
+  await page.locator(".hand-card").nth(2).hover();
+  await page.waitForTimeout(280);
+  await page.screenshot({ path: "/opt/cursor/artifacts/ch1-table-1440-v4-hover.png" });
   await page.goto("/?shot=en");
   await page.waitForSelector(".loc-name");
   await expect(page.locator(".loc-name")).toHaveText("Study");
-  await page.screenshot({ path: "/opt/cursor/artifacts/ch1-table-1440-v3-en.png" });
+  await expect(page.locator(".loc-copy")).not.toContainText("门不见了");
+  await expect(page.locator(".topbar").getByRole("button", { name: "Collection", exact: true })).toHaveCount(0);
+  await expect(page.locator(".topbar").getByRole("button", { name: "Rules" })).toHaveCount(0);
+  await page.screenshot({ path: "/opt/cursor/artifacts/ch1-table-1440-v4-en.png" });
   await page.goto("/?shot=collection");
   await page.locator(".topbar").getByRole("button", { name: "收藏", exact: true }).click();
-  await page.locator(".library .ark-card").first().waitFor();
-  await page.screenshot({ path: "/opt/cursor/artifacts/ch1-collection-v3.png" });
+  await page.locator(".library-card-btn.is-wide").first().waitFor();
+  await page.screenshot({ path: "/opt/cursor/artifacts/ch1-collection-v4.png" });
 });

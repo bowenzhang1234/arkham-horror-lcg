@@ -65,11 +65,14 @@ export function LibraryScreen({ lang, show, library, onClose }: {
         {KINDS.map((item) => <Filter key={item} label={typeName(item, lang)} pressed={kind === item} onClick={() => setKind(item)} />)}
       </div>
       <div className="library-grid">
-        {cards.map((card) => (
-          <button key={card.id} type="button" className="library-card-btn" onClick={() => setInspect(card.id)}>
-            <GameCard defId={card.id} lang={lang} size="pile" />
-          </button>
-        ))}
+        {cards.map((card) => {
+          const wide = card.type === "investigator" || card.type === "agenda" || card.type === "act";
+          return (
+            <button key={card.id} type="button" className={`library-card-btn${wide ? " is-wide" : ""}`} onClick={() => setInspect(card.id)}>
+              <GameCard defId={card.id} lang={lang} size="pile" />
+            </button>
+          );
+        })}
       </div>
       {cards.length === 0 && <p className="hint">{zh ? "没有符合筛选的卡牌。" : "No cards match these filters."}</p>}
       <p className="hint">{show({ en: "Saved decks are listed when you choose an investigator.", zh: "保存的牌组会在选择调查员时列出。" })}</p>

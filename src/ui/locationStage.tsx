@@ -79,8 +79,6 @@ export function LocationPlay({
   game,
   locationId,
   lang,
-  phase,
-  round,
   actions,
   note,
   onCommand,
@@ -90,8 +88,6 @@ export function LocationPlay({
   game: GameState;
   locationId: string;
   lang: LangMode;
-  phase: string;
-  round: number;
   actions: LegalAction[];
   note: string | null;
   onCommand: (action: LegalAction) => void;
@@ -104,27 +100,20 @@ export function LocationPlay({
   const revealed = place?.revealed !== false;
   const flavor = FLAVOR[locationId];
   const name = zh ? def.name.zh : def.name.en;
-  const otherName = zh ? def.name.en : def.name.zh;
   const player = game.investigators[game.activeId] ?? game.investigators[game.leadId];
   const enemies = roomEnemies(game, locationId, player?.id);
   const attachments = Object.values(game.cards).filter((card) => card.locationId === locationId && cardDef(card).type === "treachery");
   const primaryFlavor = !revealed
     ? (zh ? "雾气挡住了这间房间。" : "Fog still hides this room.")
     : flavor ? (zh ? flavor.zh : flavor.en) : "";
-  const otherFlavor = !revealed
-    ? (zh ? "Fog still hides this room." : "雾气挡住了这间房间。")
-    : flavor ? (zh ? flavor.en : flavor.zh) : "";
   const primaryRules = revealed ? (zh ? def.text.zh : def.text.en) : (zh ? "尚未揭示。" : "Unrevealed.");
-  const otherRules = revealed ? (zh ? def.text.en : def.text.zh) : (zh ? "Unrevealed." : "尚未揭示。");
 
   return (
     <div className="loc-hud">
       <LocationScene game={game} locationId={locationId} />
       <header className="loc-top">
         <div className="loc-stats">
-          <div className="kicker">{zh ? `第 ${round} 轮` : `Round ${round}`} · {phase}</div>
           <strong className="loc-name">{name}</strong>
-          <span className="loc-alt">{otherName}</span>
           <div className="loc-meters">
             <span>{zh ? "迷雾" : "Shroud"} {def.location?.shroud ?? "–"}</span>
             <GameToken kind="clue" count={place?.clues ?? 0} lang={lang} density="small" />
@@ -137,9 +126,7 @@ export function LocationPlay({
       <footer className="loc-bottom">
         <div className="loc-copy">
           {primaryFlavor && <p className="loc-flavor">{primaryFlavor}</p>}
-          {otherFlavor && <p className="loc-alt">{otherFlavor}</p>}
           <p className="loc-rules">{primaryRules}</p>
-          <p className="loc-alt">{otherRules}</p>
         </div>
         {(enemies.length > 0 || attachments.length > 0) && (
           <div className="room-threats">
