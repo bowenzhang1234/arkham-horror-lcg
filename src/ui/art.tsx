@@ -11,6 +11,22 @@ export function cardSources(code: string, back = false): string[] {
   );
 }
 
+/** Illustration first, then the printed card, cropped by the caller with object-fit. */
+export function ArtCrop({ code, alt = "", className }: { code: string; alt?: string; className?: string }) {
+  const sources = [`/illustrations/${code}.jpg`, ...cardSources(code)];
+  const [index, setIndex] = useState(0);
+  if (index >= sources.length) return <div className={`art-fallback ${className ?? ""}`} />;
+  return (
+    <img
+      className={className}
+      src={sources[index]}
+      alt={alt}
+      draggable={false}
+      onError={() => setIndex((value) => value + 1)}
+    />
+  );
+}
+
 export function CardImage({
   code,
   back = false,

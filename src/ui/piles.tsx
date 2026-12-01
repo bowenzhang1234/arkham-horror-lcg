@@ -21,6 +21,12 @@ export function sortCards(ids: string[], cards: Record<string, CardInst>, lang: 
   });
 }
 
+/** Player discard grows at the front. Encounter discard grows at the back. */
+export function pileTop(ids: readonly string[], edge: "front" | "back"): string | undefined {
+  if (ids.length === 0) return undefined;
+  return edge === "front" ? ids[0] : ids[ids.length - 1];
+}
+
 export function playerDeckIds(game: GameState, investigatorId: string): string[] {
   const player = game.investigators[investigatorId];
   if (!player) return [];

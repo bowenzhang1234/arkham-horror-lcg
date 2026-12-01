@@ -76,10 +76,8 @@ export function LocationScene({
       style={{ ["--dx" as string]: String(shift.x), ["--dy" as string]: String(shift.y) }}
       aria-hidden="true"
     >
-      <ScenePlate code={picture} back={!revealed} className="scene-far" />
-      <ScenePlate code={picture} back={!revealed} className="scene-mid" />
+      <ScenePlate code={picture} back={!revealed} className="scene-plate" />
       <div className="scene-vignette" />
-      <div className="scene-flicker" />
     </div>
   );
 }

@@ -4,7 +4,7 @@ import type { LegalAction } from "../engine/play.ts";
 import type { CardInst, GameState, LangMode, Slot } from "../engine/model.ts";
 import { cardDef, skillBreakdown, slotLimit, slotsUsed, usesLeft, type BonusLine } from "../engine/query.ts";
 import { EngravedIcon } from "../cards-ui/icons/engraved.tsx";
-import { CardImage } from "./art.tsx";
+import { ArtCrop } from "./art.tsx";
 import { GameCard } from "./gamecard.tsx";
 
 const SKILLS = ["willpower", "intellect", "combat", "agility"] as const;
@@ -160,7 +160,7 @@ function SlotThumb({ game, iid, lang, label, span }: { game: GameState; iid: str
         onFocus={show}
         onBlur={hide}
       >
-        <CardImage code={def.id} alt="" />
+        <ArtCrop code={def.id} alt="" />
       </button>
       {open && box && createPortal(
         <div className="slot-preview" style={{ top: Math.max(8, Math.min(box.top, window.innerHeight - 480)), left }}>

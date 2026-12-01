@@ -7,15 +7,15 @@ import { applyResolution } from "./engine/progress.ts";
 import { actionProgress, cardDef } from "./engine/query.ts";
 import { getCampaign, mustCard } from "./engine/registry.ts";
 import { traitLine } from "./ui/copy.ts";
-import { CardImage } from "./ui/art.tsx";
+import { ArtCrop, CardImage } from "./ui/art.tsx";
 import { BagContents, ChaosDraw, SkillMath } from "./ui/chaos.tsx";
 import { DeckPicker, LibraryScreen } from "./ui/collection.tsx";
 import { loadLibrary, saveLibrary, type LibraryFile } from "./ui/library.ts";
-import { PileViewer, playerDeckIds, type PileKind } from "./ui/piles.tsx";
+import { PileViewer, pileTop, playerDeckIds, type PileKind } from "./ui/piles.tsx";
+import { LocationPlay, MapBoard, moveBlockReason } from "./ui/locationStage.tsx";
 import { GothicCardBack } from "./ui/GothicCardBack.tsx";
 import { EngravedIcon } from "./cards-ui/icons/engraved.tsx";
 import { GameToken } from "./ui/tokens.tsx";
-import { LocationScene } from "./ui/scene.tsx";
 import { EndScreen } from "./ui/end.tsx";
 import { EquipmentScreen, LoadoutSummary } from "./ui/equipment.tsx";
 import { GameCard } from "./ui/gamecard.tsx";
@@ -40,7 +40,6 @@ export default function App() {
   const [lang, setLang] = useState<LangMode | null>(loadLang);
   const [library, setLibrary] = useState<LibraryFile>(() => loadLibrary());
   const [playSlots, setPlaySlots] = useState<SlotLine[] | null>(null);
-  const [browseZoom, setBrowseZoom] = useState<string | null>(null);
   const rememberSlots = useCallback((slots: SlotLine[]) => setPlaySlots(slots), []);
   const [screen, setScreen] = useState<Screen>("home");
   const [campaign, setCampaign] = useState<CampaignState | null>(null);
@@ -128,7 +127,7 @@ export default function App() {
         />
       )}
       {screen === "library" && (
-        <LibraryScreen lang={lang} show={show} library={library} onClose={() => setScreen("home")} onZoom={setBrowseZoom} />
+        <LibraryScreen lang={lang} show={show} library={library} onClose={() => setScreen("home")} />
       )}
       {screen === "setup" && (
         <Setup
@@ -219,7 +218,6 @@ export default function App() {
         />
       )}
       {screen === "roadmap" && campaign && <RoadmapView lang={lang} show={show} campaign={campaign} onHome={() => setScreen("home")} />}
-      {browseZoom && screen !== "play" && <CardZoom code={browseZoom} lang={lang} onLeave={() => setBrowseZoom(null)} />}
     </div>
   );
 }
@@ -360,13 +358,13 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
   const player = game.investigators[game.activeId] ?? game.investigators[game.leadId]!;
   const actions = legalActions(game);
   const phase = phaseLabel(game.phase, lang);
-  const engaged = player.engaged.length > 0;
   const [zoom, setZoom] = useState<string | null>(null);
   const [pile, setPile] = useState<PileKind | null>(null);
   const [drag, setDrag] = useState<{ iid: string; x: number; y: number; sx: number; sy: number } | null>(null);
   const [bagOpen, setBagOpen] = useState(false);
   const [spend, setSpend] = useState(false);
   const [showMap, setShowMap] = useState(false);
+  const [moveNote, setMoveNote] = useState<string | null>(null);
   const [story, setStory] = useState<string | null>(null);
   const [gear, setGear] = useState(false);
   const [heroFace, setHeroFace] = useState<"front" | "back" | null>(null);
@@ -412,6 +410,18 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
     return () => window.removeEventListener("keydown", onKey);
   }, [game.resolution]);
   useEffect(() => { setChoiceId(null); }, [game.pending?.id]);
+  useEffect(() => { setMoveNote(null); }, [player.locationId]);
+
+  function pickRoom(id: string) {
+    if (id === player.locationId) return;
+    const move = actions.find((action) => action.command.type === "move" && action.command.locationId === id);
+    if (move) {
+      setMoveNote(null);
+      onCommand(move.command);
+      return;
+    }
+    setMoveNote(moveBlockReason(game, player.locationId, id, lang) ?? (lang === "en" ? "You cannot move there now." : "现在不能移动到那里。"));
+  }
 
   function toggle(iid: string) {
     setPicked(picked.includes(iid) ? picked.filter((id) => id !== iid) : [...picked, iid]);
@@ -466,32 +476,46 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
           <button onClick={() => setBagOpen(true)}>{lang === "en" ? "Chaos bag" : "混乱袋"}</button>
           <button onClick={() => setPile("deck")}>{lang === "en" ? "Deck" : "牌组"} {playerDeckIds(game, player.id).length}</button>
         </div>
-        <div className="stage-view">
-          {!showMap && <LocationScene game={game} locationId={player.locationId} />}
-          {!showMap && <PlaceBar game={game} locationId={player.locationId} lang={lang} show={show} onOpenMap={() => setShowMap(true)} />}
-          {showMap && <MapBoard game={game} here={player.locationId} lang={lang} show={show} actions={actions} onMove={(id) => {
-            const move = actions.find((action) => action.command.type === "move" && action.command.locationId === id);
-            if (move) onCommand(move.command);
-          }} />}
-        </div>
-        <div className="hint">
-          {engaged
-            ? show({ en: "An enemy is engaged. Fight or evade before you move, or it will strike.", zh: "有敌人与你交战。移动前先攻击或躲避，否则它会借机攻击。" })
-            : show({ en: "Investigate compares intellect with the location shroud. Clues on the act can be spent to advance.", zh: "调查用智力对抗地点迷雾。场景上的线索可以花费来推进。" })}
-        </div>
-        <div className="action-bar" hidden={!!(game.skillTest && game.skillTest.step !== "commit") || !!game.pending || !!game.soak || !!game.resolution}>
-          {actions.filter((action) => action.group !== "card" && action.command.type !== "endTurn").map((action) => (
-            <button key={commandKey(action)} className={["investigate", "fight", "evade", "move", "advanceAct"].includes(action.command.type) ? "hot" : ""} onClick={() => onCommand(action.command.type === "mulligan" || action.command.type === "commit" ? { ...action.command, ids: picked } : action.command)}>
-              {action.command.type === "mulligan" || action.command.type === "commit"
-                ? (lang === "en" ? `Confirm (${picked.length})` : `确认 (${picked.length})`)
-                : show(action.label)}
-            </button>
-          ))}
+        <div className={`stage-view ${showMap ? "is-map" : "is-scene"}`}>
+          {!showMap && (
+            <LocationPlay
+              game={game}
+              locationId={player.locationId}
+              lang={lang}
+              phase={phase}
+              round={game.round}
+              actions={actions}
+              note={moveNote}
+              onCommand={(action) => onCommand(action.command)}
+              onOpenMap={() => setShowMap(true)}
+              onPick={pickRoom}
+            />
+          )}
+          {showMap && (
+            <MapBoard
+              game={game}
+              here={player.locationId}
+              lang={lang}
+              actions={actions}
+              note={moveNote}
+              onMove={pickRoom}
+              onExplain={pickRoom}
+            />
+          )}
+          <div className="action-bar" hidden={!!(game.skillTest && game.skillTest.step !== "commit") || !!game.pending || !!game.soak || !!game.resolution}>
+            {actions.filter((action) => action.group !== "card" && action.command.type !== "endTurn").map((action) => (
+              <button key={commandKey(action)} className={["investigate", "fight", "evade", "move", "advanceAct"].includes(action.command.type) ? "hot" : ""} onClick={() => onCommand(action.command.type === "mulligan" || action.command.type === "commit" ? { ...action.command, ids: picked } : action.command)}>
+                {action.command.type === "mulligan" || action.command.type === "commit"
+                  ? (lang === "en" ? `Confirm (${picked.length})` : `确认 (${picked.length})`)
+                  : show(action.label)}
+              </button>
+            ))}
+          </div>
         </div>
       </section>
       <aside className="side">
-        <StoryCard id={game.agenda[game.agendaIndex] ?? "01105"} kicker={lang === "en" ? "Agenda" : "密谋"} lang={lang} mark={{ kind: "doom", count: game.doom }} onOpen={setStory} />
-        <StoryCard id={game.act[game.actIndex] ?? "01108"} kicker={lang === "en" ? "Act" : "场景"} lang={lang} mark={{ kind: "clue", count: mustCard(game.act[game.actIndex] ?? "01108").actClues ?? 0 }} onOpen={setStory} />
+        <StorySummary id={game.agenda[game.agendaIndex] ?? "01105"} kicker={lang === "en" ? "Agenda" : "密谋"} lang={lang} mark={{ kind: "doom", count: game.doom, threshold: mustCard(game.agenda[game.agendaIndex] ?? "01105").agendaDoom }} onOpen={setStory} />
+        <StorySummary id={game.act[game.actIndex] ?? "01108"} kicker={lang === "en" ? "Act" : "场景"} lang={lang} mark={{ kind: "clue", count: Object.values(game.investigators).reduce((sum, inv) => sum + inv.clues, 0), threshold: mustCard(game.act[game.actIndex] ?? "01108").actClues }} onOpen={setStory} />
         <div className="panel log">
           {[...game.log].slice(-12).reverse().map((entry) => (
             <div key={entry.id} className={entry.tone}>{lang === "en" ? entry.en : entry.zh}</div>
@@ -538,13 +562,24 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
           })}
         </div>
         <div className="hud-corner right">
-          <button className="pile-icon encounter" onClick={() => setPile("encounterDiscard")} aria-label={lang === "en" ? "Encounter discard" : "遭遇弃牌"}>
-            <b>{game.encounterDiscard.length}</b>
-          </button>
-          <button className="pile-icon discard" onClick={() => setPile("discard")} aria-label={lang === "en" ? "Discard pile" : "弃牌堆"}>
-            {player.discard[0] && <CardImage code={game.cards[player.discard[0]]!.defId} alt="" />}
-            <b>{player.discard.length}</b>
-          </button>
+          <PileFace
+            kind="encounter"
+            count={game.encounterDiscard.length}
+            topId={pileTop(game.encounterDiscard, "back")}
+            game={game}
+            lang={lang}
+            label={lang === "en" ? "Encounter discard" : "遭遇弃牌"}
+            onOpen={() => setPile("encounterDiscard")}
+          />
+          <PileFace
+            kind="discard"
+            count={player.discard.length}
+            topId={pileTop(player.discard, "front")}
+            game={game}
+            lang={lang}
+            label={lang === "en" ? "Discard pile" : "弃牌堆"}
+            onOpen={() => setPile("discard")}
+          />
           <button
             className="end-turn"
             disabled={!actions.some((action) => action.command.type === "endTurn")}
@@ -570,7 +605,7 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
         />
       )}
       {game.resolution && <EndScreen game={game} lang={lang} onTitle={onContinue} onRestart={onRestart} />}
-      {story && <StoryReader id={story} lang={lang} show={show} onClose={() => setStory(null)} />}
+      {story && <StoryReader id={story} lang={lang} show={show} progress={storyProgress(game, story, lang)} onClose={() => setStory(null)} />}
       {heroFace && (
         <div className="overlay" onClick={() => setHeroFace(null)}>
           <div className="hero-sheet" onClick={(event) => event.stopPropagation()}>
@@ -650,126 +685,6 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
       )}
       {zoom && <CardZoom code={zoom} lang={lang} onLeave={() => setZoom(null)} />}
     </main>
-  );
-}
-
-function PlaceBar({ game, locationId, lang, show, onOpenMap }: { game: GameState; locationId: string; lang: LangMode; show: (t: L10n) => string; onOpenMap: () => void }) {
-  const place = game.locations[locationId];
-  const def = mustCard(locationId);
-  const enemies = Object.values(game.cards).filter((card) => card.locationId === locationId && cardDef(card).type === "enemy");
-  return (
-    <div className="place-bar panel">
-      <div>
-        <div className="kicker">{lang === "en" ? "Location" : "地点"}</div>
-        <strong>{show(def.name)}</strong>
-      </div>
-      <span>{lang === "en" ? "Shroud" : "迷雾"} {def.location?.shroud ?? "-"}</span>
-      <GameToken kind="clue" count={place?.clues ?? 0} lang={lang} />
-      <div className="enemy-row">
-        {enemies.map((enemy) => <span key={enemy.iid}>{show(cardDef(enemy).name)}</span>)}
-        {enemies.length === 0 && <span>{lang === "en" ? "No enemies" : "没有敌人"}</span>}
-      </div>
-      <MiniMap game={game} here={locationId} lang={lang} onOpen={onOpenMap} />
-    </div>
-  );
-}
-
-function MiniMap({ game, here, lang, onOpen }: { game: GameState; here: string; lang: LangMode; onOpen: () => void }) {
-  return (
-    <button className="minimap" onClick={onOpen} aria-label={lang === "en" ? "Open the map" : "打开地图"}>
-      {game.layout.map((row, rowIndex) => (
-        <span className="minimap-row" key={rowIndex}>
-          {row.map((id, column) => {
-            const name = id ? (lang === "en" ? mustCard(id).name.en : mustCard(id).name.zh) : "";
-            const place = id ? game.locations[id] : undefined;
-            return (
-              <span key={`${rowIndex}-${column}`} className={`minimap-cell ${id === here ? "here" : ""} ${place?.inPlay ? "in" : ""}`}>
-                {name ? name.slice(0, 4) : ""}
-              </span>
-            );
-          })}
-        </span>
-      ))}
-    </button>
-  );
-}
-
-function MapBoard({ game, here, lang, show, actions, onMove }: {
-  game: GameState;
-  here: string;
-  lang: LangMode;
-  show: (t: L10n) => string;
-  actions: LegalAction[];
-  onMove: (id: string) => void;
-}) {
-  const links = mapLinks(game);
-  return (
-    <div className="map-wrap">
-      <svg className="links" viewBox="0 0 100 100" preserveAspectRatio="none">
-        {links.map(([a, b]) => {
-          const from = layoutCell(game.layout, a);
-          const to = layoutCell(game.layout, b);
-          if (!from || !to) return null;
-          return <line key={`${a}-${b}`} x1={from.x} y1={from.y} x2={to.x} y2={to.y} />;
-        })}
-      </svg>
-      <div className="map">
-        {game.layout.map((row, index) => (
-          <div className="map-row" key={index}>
-            {row.map((id) => id ? <LocationTile key={id} id={id} game={game} lang={lang} show={show} legal={actions.some((action) => action.command.type === "move" && action.command.locationId === id)} here={id === here} onMove={() => onMove(id)} /> : <div key={`${index}-gap`} />)}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function layoutCell(layout: string[][], id: string): { x: number; y: number } | null {
-  for (let row = 0; row < layout.length; row++) {
-    const column = layout[row]?.indexOf(id) ?? -1;
-    if (column >= 0) return { x: ((column + 0.5) / 3) * 100, y: ((row + 0.5) / layout.length) * 100 };
-  }
-  return null;
-}
-
-function mapLinks(game: GameState): [string, string][] {
-  const ids = game.layout.flat().filter(Boolean);
-  const seen = new Set<string>();
-  const pairs: [string, string][] = [];
-  for (const id of ids) {
-    for (const next of mustCard(id).location?.connections ?? []) {
-      if (!ids.includes(next)) continue;
-      const key = [id, next].sort().join(":");
-      if (seen.has(key)) continue;
-      seen.add(key);
-      pairs.push([id, next]);
-    }
-  }
-  return pairs;
-}
-
-function LocationTile({ id, game, lang, show, legal, here, onMove }: {
-  id: string;
-  game: GameState;
-  lang: LangMode;
-  show: (t: L10n) => string;
-  legal: boolean;
-  here: boolean;
-  onMove: () => void;
-}) {
-  const place = game.locations[id];
-  const enemies = Object.values(game.cards).filter((card) => card.locationId === id && cardDef(card).type === "enemy");
-  return (
-    <button className={`location-card ${here ? "is-selected" : legal ? "legal" : "is-dim"}`} aria-pressed={here} disabled={!legal && !here} onClick={() => { if (legal) onMove(); }}>
-      {here && <span className="check">✓</span>}
-      <GameCard defId={id} lang={lang} size="map-mini" />
-      <span className="loc-note">
-        {!place?.inPlay && (lang === "en" ? "Not in play" : "尚未入场")}
-        {place?.inPlay && !place.revealed && (lang === "en" ? "Unrevealed" : "未揭示")}
-        {place?.inPlay && <GameToken kind="clue" count={place.clues} lang={lang} />}
-        {enemies.map((enemy) => <em key={enemy.iid}>{show(cardDef(enemy).name)}</em>)}
-      </span>
-    </button>
   );
 }
 
@@ -888,47 +803,119 @@ function VitalReadout({ kind, remaining, max, lang }: { kind: "damage" | "horror
   );
 }
 
-function StoryMark({ kind, count }: { kind: "doom" | "clue"; count: number }) {
+function storyProgress(game: GameState, id: string, lang: LangMode): string {
+  const def = mustCard(id);
+  const zh = lang === "zh";
+  if (def.type === "agenda") {
+    const threshold = def.agendaDoom;
+    const label = zh ? "毁灭" : "Doom";
+    return threshold ? `${label} ${game.doom}/${threshold}` : `${label} ${game.doom}`;
+  }
+  const clues = Object.values(game.investigators).reduce((sum, inv) => sum + inv.clues, 0);
+  const label = zh ? "线索" : "Clues";
+  return def.actClues ? `${label} ${clues}/${def.actClues}` : `${label} ${clues}`;
+}
+
+function StorySummary({ id, kicker, mark, onOpen, lang }: {
+  id: string;
+  kicker: string;
+  mark: { kind: "doom" | "clue"; count: number; threshold?: number };
+  onOpen: (id: string) => void;
+  lang: LangMode;
+}) {
+  const def = mustCard(id);
+  const zh = lang === "zh";
+  const name = zh ? def.name.zh : def.name.en;
+  const progress = mark.threshold ? `${mark.count}/${mark.threshold}` : `${mark.count}`;
+  const meter = mark.kind === "doom" ? (zh ? "毁灭" : "Doom") : (zh ? "线索" : "Clues");
   return (
-    <span className="story-mark">
-      <EngravedIcon name={kind} density="small" />
-      <b>{count}</b>
-    </span>
+    <button type="button" className={`story-summary ${mark.kind === "doom" ? "agenda" : "act"}`} onClick={() => onOpen(id)}>
+      <ArtCrop code={id} alt="" />
+      <span className="story-kicker">
+        {kicker}
+        <span className="story-mark" aria-label={`${meter} ${progress}`}>
+          <EngravedIcon name={mark.kind} density="small" />
+          <b>{progress}</b>
+        </span>
+      </span>
+      <strong>{name}</strong>
+      <em>{zh ? "点击查看" : "Click to inspect"}</em>
+    </button>
   );
 }
 
-function StoryCard({ id, kicker, mark, onOpen, lang }: { id: string; kicker: string; mark?: { kind: "doom" | "clue"; count: number }; onOpen: (id: string) => void; lang: LangMode }) {
-  return (
-    <div
-      className={`panel ${kicker === "Act" || kicker === "场景" ? "act" : "agenda"}`}
-      role="button"
-      tabIndex={0}
-      onClick={() => onOpen(id)}
-      onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onOpen(id); } }}
-    >
-      <div className="kicker story-kicker">{kicker}{mark && <StoryMark kind={mark.kind} count={mark.count} />}</div>
-      <GameCard defId={id} lang={lang} size="pile" />
-    </div>
-  );
-}
-
-function StoryReader({ id, lang, show, onClose }: { id: string; lang: LangMode; show: (t: L10n) => string; onClose: () => void }) {
+function StoryReader({ id, lang, show, progress, onClose }: {
+  id: string;
+  lang: LangMode;
+  show: (t: L10n) => string;
+  progress: string;
+  onClose: () => void;
+}) {
   const def = mustCard(id);
   const zh = lang === "zh";
   const name = show(def.name);
   const kind = def.type === "act" ? (zh ? "场景" : "Act") : (zh ? "密谋" : "Agenda");
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
   return (
-    <div className="overlay" onClick={onClose}>
-      <div className="story-sheet" onClick={(event) => event.stopPropagation()}>
+    <div className="overlay story-overlay" onClick={onClose}>
+      <div className="story-sheet" role="dialog" aria-modal="true" aria-label={name} onClick={(event) => event.stopPropagation()}>
         <GameCard defId={id} lang={lang} size="zoom" />
         <div className="story-read">
           <div className="kicker">{kind}</div>
           <h2>{name}</h2>
+          <p className="story-progress-line">{progress}</p>
           <p>{show(def.text)}</p>
-          <button className="primary" onClick={onClose}>{zh ? "返回" : "Return"}</button>
+          <p className="loc-alt">{zh ? def.text.en : def.text.zh}</p>
+          <button className="primary" type="button" onClick={onClose}>{zh ? "关闭" : "Close"}</button>
         </div>
       </div>
     </div>
+  );
+}
+
+function PileFace({
+  kind,
+  count,
+  topId,
+  game,
+  lang,
+  label,
+  onOpen,
+}: {
+  kind: "discard" | "encounter";
+  count: number;
+  topId?: string;
+  game: GameState;
+  lang: LangMode;
+  label: string;
+  onOpen: () => void;
+}) {
+  const card = topId ? game.cards[topId] : undefined;
+  const def = card ? cardDef(card) : undefined;
+  const name = def ? (lang === "zh" ? def.name.zh : def.name.en) : "";
+  return (
+    <button
+      type="button"
+      className={`pile-icon ${kind} ${count > 0 ? "has-card" : "is-empty"}`}
+      data-count={count}
+      data-face={card?.defId ?? ""}
+      onClick={onOpen}
+      aria-label={label}
+    >
+      {card ? (
+        <span className="pile-face">
+          <ArtCrop code={card.defId} alt="" />
+          <i>{name}</i>
+        </span>
+      ) : <span className="pile-empty-mark" />}
+      <b>{count}</b>
+    </button>
   );
 }
 

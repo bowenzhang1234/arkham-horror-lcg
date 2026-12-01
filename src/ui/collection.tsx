@@ -1,36 +1,53 @@
 import { useEffect, useMemo, useState } from "react";
 import { collection, deckAllows, validateDeck, type SlotLine } from "../engine/deck.ts";
-import type { Faction, LangMode, L10n } from "../engine/model.ts";
-import { allDecks, mustCard } from "../engine/registry.ts";
-import { CardImage } from "./art.tsx";
+import type { CardDef, Faction, LangMode, L10n } from "../engine/model.ts";
+import { allCards, allDecks, mustCard } from "../engine/registry.ts";
 import type { LibraryFile } from "./library.ts";
-import { traitLine } from "./copy.ts";
+import { GameCard } from "./gamecard.tsx";
 
 const FACTIONS: Faction[] = ["guardian", "seeker", "rogue", "mystic", "survivor", "neutral"];
-const TYPES = ["asset", "event", "skill", "treachery", "enemy"] as const;
+const KINDS = ["investigator", "asset", "event", "skill", "weakness", "enemy", "treachery", "location", "agenda", "act"] as const;
+type Kind = (typeof KINDS)[number] | "all";
 
-export function LibraryScreen({ lang, show, library, onClose, onZoom }: {
+function isWeakness(card: CardDef): boolean {
+  return !!card.basicWeakness;
+}
+
+function kindOf(card: CardDef): Kind {
+  if (card.type === "investigator") return "investigator";
+  if (isWeakness(card)) return "weakness";
+  if (KINDS.includes(card.type as (typeof KINDS)[number])) return card.type as (typeof KINDS)[number];
+  return "all";
+}
+
+export function libraryCatalog(): CardDef[] {
+  return allCards().filter((card) => kindOf(card) !== "all");
+}
+
+export function LibraryScreen({ lang, show, library, onClose }: {
   lang: LangMode;
   show: (text: L10n) => string;
   library: LibraryFile;
   onClose: () => void;
-  onZoom: (code: string | null) => void;
 }) {
   const zh = lang === "zh";
   const [faction, setFaction] = useState<Faction | "all">("all");
-  const [type, setType] = useState<(typeof TYPES)[number] | "all">("all");
-  const [cost, setCost] = useState<"all" | "0" | "1" | "2" | "3" | "4" | "none">("all");
-  const cards = useMemo(() => collection().filter((card) => {
+  const [kind, setKind] = useState<Kind>("all");
+  const [inspect, setInspect] = useState<string | null>(null);
+  const cards = useMemo(() => libraryCatalog().filter((card) => {
     if (faction !== "all" && card.faction !== faction) return false;
-    if (type !== "all" && card.type !== type) return false;
-    if (cost === "none") return card.cost === undefined;
-    if (cost !== "all") {
-      if (card.cost === undefined) return false;
-      if (cost === "4") return card.cost >= 4;
-      return card.cost === Number(cost);
-    }
+    if (kind !== "all" && kindOf(card) !== kind) return false;
     return true;
-  }).sort((a, b) => (zh ? a.name.zh.localeCompare(b.name.zh, "zh") : a.name.en.localeCompare(b.name.en))), [faction, type, cost, zh]);
+  }).sort((a, b) => (zh ? a.name.zh.localeCompare(b.name.zh, "zh") : a.name.en.localeCompare(b.name.en))), [faction, kind, zh]);
+
+  useEffect(() => {
+    if (!inspect) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setInspect(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [inspect]);
 
   return (
     <main className="library">
@@ -44,28 +61,26 @@ export function LibraryScreen({ lang, show, library, onClose, onZoom }: {
         {FACTIONS.map((item) => <Filter key={item} label={className(item, lang)} pressed={faction === item} onClick={() => setFaction(item)} />)}
       </div>
       <div className="row">
-        <Filter label={zh ? "全部类型" : "All types"} pressed={type === "all"} onClick={() => setType("all")} />
-        {TYPES.map((item) => <Filter key={item} label={typeName(item, lang)} pressed={type === item} onClick={() => setType(item)} />)}
+        <Filter label={zh ? "全部类型" : "All types"} pressed={kind === "all"} onClick={() => setKind("all")} />
+        {KINDS.map((item) => <Filter key={item} label={typeName(item, lang)} pressed={kind === item} onClick={() => setKind(item)} />)}
       </div>
-      <div className="row">
-        {(["all", "0", "1", "2", "3", "4", "none"] as const).map((item) => (
-          <Filter key={item} pressed={cost === item} onClick={() => setCost(item)} label={item === "all" ? (zh ? "全部费用" : "Any cost") : item === "none" ? (zh ? "无费用" : "No cost") : item === "4" ? "4+" : item} />
-        ))}
-      </div>
-      <div className="sts-grid library-sts">
+      <div className="library-grid">
         {cards.map((card) => (
-          <article key={card.id} className={`sts-card ${card.faction}`} onMouseEnter={() => onZoom(card.id)} onMouseLeave={() => onZoom(null)}>
-            <CardImage code={card.id} alt={zh ? card.name.zh : card.name.en} />
-            <div className="sts-card-body">
-              <strong>{zh ? card.name.zh : card.name.en}</strong>
-              <em>{traitLine(card.traits, lang)} · ×{library.owned[card.id] ?? card.quantity}</em>
-              <p>{zh ? card.text.zh : card.text.en}</p>
-            </div>
-          </article>
+          <button key={card.id} type="button" className="library-card-btn" onClick={() => setInspect(card.id)}>
+            <GameCard defId={card.id} lang={lang} size="pile" />
+          </button>
         ))}
       </div>
       {cards.length === 0 && <p className="hint">{zh ? "没有符合筛选的卡牌。" : "No cards match these filters."}</p>}
       <p className="hint">{show({ en: "Saved decks are listed when you choose an investigator.", zh: "保存的牌组会在选择调查员时列出。" })}</p>
+      {inspect && (
+        <div className="overlay library-detail" onClick={() => setInspect(null)}>
+          <div className="inspect-sheet" onClick={(event) => event.stopPropagation()}>
+            <GameCard defId={inspect} lang={lang} size="zoom" />
+            <button className="primary" type="button" onClick={() => setInspect(null)}>{zh ? "关闭" : "Close"}</button>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
@@ -197,11 +212,16 @@ function className(faction: Faction, lang: LangMode): string {
 
 function typeName(type: string, lang: LangMode): string {
   const map: Record<string, [string, string]> = {
+    investigator: ["Investigator", "调查员"],
     asset: ["Asset", "支援"],
     event: ["Event", "事件"],
     skill: ["Skill", "技能"],
+    weakness: ["Weakness", "弱点"],
     treachery: ["Treachery", "诡计"],
     enemy: ["Enemy", "敌人"],
+    location: ["Location", "地点"],
+    agenda: ["Agenda", "密谋"],
+    act: ["Act", "场景"],
   };
   const pair = map[type] ?? [type, type];
   return lang === "en" ? pair[0] : pair[1];

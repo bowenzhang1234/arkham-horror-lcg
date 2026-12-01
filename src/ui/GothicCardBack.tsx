@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef } from "react";
 
-const EYE = { cx: 50.2, cy: 51.1, openX: 10, openY: 5, irisX: 5.4, irisY: 3.6, pupilX: 1, pupilY: 3.4 };
+const EYE = { cx: 50.2, cy: 51.1, openX: 10, openY: 5.15, irisX: 4.15, irisY: 2.85, slitX: 0.42, slitY: 2.55 };
 
 type Pose = {
   x: number;
@@ -11,8 +11,8 @@ type Pose = {
   blinkTo: number;
   iris: number;
   irisTo: number;
-  pupil: number;
-  pupilTo: number;
+  void: number;
+  voidTo: number;
   glow: number;
   glowTo: number;
   until: number;
@@ -27,15 +27,14 @@ function rand(min: number, max: number): number {
   return min + Math.random() * (max - min);
 }
 
-/** Painted gothic card back with a bloodshot eye that darts, blinks, and sometimes goes blank. */
+/** Painted gothic card back. The eye blinks and hollows out; it never draws a bright cartoon sclera. */
 export function GothicCardBack({ size = "thumb", label }: { size?: "thumb" | "full"; label?: string }) {
   const clipId = useId().replace(/:/g, "");
   const rootRef = useRef<HTMLSpanElement>(null);
   const irisRef = useRef<SVGGElement>(null);
   const upperRef = useRef<SVGRectElement>(null);
   const lowerRef = useRef<SVGRectElement>(null);
-  const irisDiscRef = useRef<SVGEllipseElement>(null);
-  const pupilRef = useRef<SVGEllipseElement>(null);
+  const voidRef = useRef<SVGEllipseElement>(null);
   const glowRef = useRef<SVGEllipseElement>(null);
   const src = size === "full" ? "/art/card-back-gothic.webp" : "/art/card-back-gothic-thumb.webp";
 
@@ -44,21 +43,24 @@ export function GothicCardBack({ size = "thumb", label }: { size?: "thumb" | "fu
     const iris = irisRef.current;
     const upper = upperRef.current;
     const lower = lowerRef.current;
-    const disc = irisDiscRef.current;
-    const pupil = pupilRef.current;
+    const hollow = voidRef.current;
     const glow = glowRef.current;
-    if (!iris || !upper || !lower || !disc || !pupil || !glow) return;
+    if (!iris || !upper || !lower || !hollow || !glow) return;
     if (reduced) {
-      iris.setAttribute("transform", "translate(0 0)");
+      iris.setAttribute("opacity", "0");
+      hollow.setAttribute("opacity", "0");
+      glow.setAttribute("opacity", "0");
+      upper.setAttribute("height", "0");
+      lower.setAttribute("height", "0");
       return;
     }
 
     const pose: Pose = {
       x: 0, y: 0, tx: 0, ty: 0,
       blink: 0, blinkTo: 0,
-      iris: 1, irisTo: 1,
-      pupil: 1, pupilTo: 1,
-      glow: 0, glowTo: 0,
+      iris: 0.82, irisTo: 0.82,
+      void: 0, voidTo: 0,
+      glow: 0.08, glowTo: 0.08,
       until: performance.now() + rand(280, 700),
       phase: "gaze",
     };
@@ -77,108 +79,109 @@ export function GothicCardBack({ size = "thumb", label }: { size?: "thumb" | "fu
     };
     window.addEventListener("mousemove", onMove);
 
-    const dart = () => {
+    const gaze = () => {
+      pose.phase = "gaze";
+      pose.irisTo = 0.84;
+      pose.voidTo = 0;
+      pose.glowTo = 0.1;
+      pose.blinkTo = 0;
       if (Math.random() < 0.22) {
         pose.tx = 0;
         pose.ty = 0;
         pose.until = performance.now() + rand(700, 1500);
       } else {
-        pose.tx = rand(-4, 4);
-        pose.ty = rand(-1.4, 1.4);
-        pose.until = performance.now() + rand(160, 820);
+        pose.tx = rand(-3.6, 3.6);
+        pose.ty = rand(-1.15, 1.15);
+        pose.until = performance.now() + rand(140, 760);
       }
-      pose.phase = "gaze";
-      pose.irisTo = 1;
-      pose.pupilTo = 1;
-      pose.glowTo = 0;
-      pose.blinkTo = 0;
     };
 
     const step = (now: number) => {
       if (now < pose.until) return;
       if (pose.phase === "gaze") {
         const roll = Math.random();
-        if (roll < 0.34) {
+        if (roll < 0.36) {
           pose.phase = "shut";
           pose.blinkTo = 1;
-          pose.until = now + rand(70, 120);
-        } else if (roll < 0.5) {
+          pose.until = now + rand(55, 110);
+        } else if (roll < 0.52) {
           pose.phase = "blank";
           pose.blinkTo = 0;
-          pose.irisTo = 0;
-          pose.pupilTo = 0;
-          pose.tx = rand(-0.4, 0.4);
+          pose.irisTo = 0.05;
+          pose.voidTo = 0.92;
+          pose.glowTo = 0.34;
+          pose.tx = rand(-0.35, 0.35);
           pose.ty = 0;
-          pose.until = now + rand(800, 1500);
+          pose.until = now + rand(720, 1400);
         } else if (roll < 0.68) {
-          pose.phase = Math.random() < 0.5 ? "slit" : "void";
-          pose.pupilTo = pose.phase === "slit" ? 0.16 : 1.85;
-          pose.glowTo = pose.phase === "void" ? 0.72 : 0.28;
-          pose.until = now + rand(420, 900);
-        } else dart();
+          pose.phase = "void";
+          pose.irisTo = 0.16;
+          pose.voidTo = 0.78;
+          pose.glowTo = 0.42;
+          pose.until = now + rand(380, 820);
+        } else gaze();
         return;
       }
       if (pose.phase === "shut") {
         pose.phase = "open";
         pose.blinkTo = 0;
-        pose.until = now + rand(90, 160);
+        pose.until = now + rand(70, 140);
         return;
       }
       if (pose.phase === "open") {
-        if (Math.random() < 0.38) {
+        if (Math.random() < 0.42) {
           pose.phase = "shut";
           pose.blinkTo = 1;
-          pose.until = now + rand(50, 90);
+          pose.until = now + rand(40, 80);
           return;
         }
-        if (Math.random() < 0.45) {
+        if (Math.random() < 0.4) {
           pose.phase = "blank";
-          pose.irisTo = 0;
-          pose.pupilTo = 0;
-          pose.until = now + rand(800, 1400);
+          pose.irisTo = 0.04;
+          pose.voidTo = 0.9;
+          pose.glowTo = 0.3;
+          pose.until = now + rand(640, 1200);
           return;
         }
-        dart();
+        gaze();
         return;
       }
-      if (pose.phase === "blank") {
+      if (pose.phase === "blank" || pose.phase === "void") {
         pose.phase = "return";
-        pose.irisTo = 1;
-        pose.pupilTo = Math.random() < 0.3 ? 1.6 : 1;
-        pose.tx = rand(-3.5, 3.5);
-        pose.ty = rand(-1, 1);
-        pose.until = now + rand(90, 180);
+        pose.irisTo = 0.84;
+        pose.voidTo = 0;
+        pose.glowTo = 0.12;
+        pose.tx = rand(-3.2, 3.2);
+        pose.ty = rand(-0.9, 0.9);
+        pose.until = now + rand(80, 160);
         return;
       }
-      dart();
+      gaze();
     };
 
     let frame = 0;
     const tick = (now: number) => {
       step(now);
-      const follow = cursor.near && pose.phase === "gaze" ? 0.72 : 0;
+      const follow = cursor.near && pose.phase === "gaze" ? 0.7 : 0;
       const goalX = pose.tx * (1 - follow) + cursor.x * follow;
       const goalY = pose.ty * (1 - follow) + cursor.y * follow;
-      const snap = pose.phase === "shut" || pose.phase === "return" ? 0.55 : 0.28;
+      const snap = pose.phase === "shut" || pose.phase === "return" ? 0.62 : 0.26;
       pose.x += (goalX - pose.x) * snap;
       pose.y += (goalY - pose.y) * snap;
-      pose.blink += (pose.blinkTo - pose.blink) * (pose.blinkTo > pose.blink ? 0.72 : 0.38);
-      pose.iris += (pose.irisTo - pose.iris) * (pose.irisTo > 0.5 ? 0.62 : 0.2);
-      pose.pupil += (pose.pupilTo - pose.pupil) * 0.18;
-      pose.glow += (pose.glowTo - pose.glow) * 0.12;
-      const tremor = pose.phase === "void" || pose.phase === "blank" ? Math.sin(now / 28) * 0.22 : 0;
-      iris.setAttribute("transform", `translate(${(pose.x + tremor).toFixed(3)} ${(pose.y).toFixed(3)})`);
-      iris.setAttribute("opacity", pose.iris.toFixed(3));
+      pose.blink += (pose.blinkTo - pose.blink) * (pose.blinkTo > pose.blink ? 0.78 : 0.42);
+      pose.iris += (pose.irisTo - pose.iris) * 0.2;
+      pose.void += (pose.voidTo - pose.void) * 0.16;
+      pose.glow += (pose.glowTo - pose.glow) * 0.1;
+      const tremor = pose.phase === "void" || pose.phase === "blank" ? Math.sin(now / 26) * 0.28 : Math.sin(now / 180) * 0.04;
+      iris.setAttribute("transform", `translate(${(pose.x + tremor).toFixed(3)} ${pose.y.toFixed(3)})`);
+      iris.setAttribute("opacity", clamp(pose.iris, 0, 1).toFixed(3));
       const lid = EYE.openY * clamp(pose.blink, 0, 1);
       upper.setAttribute("height", lid.toFixed(3));
       lower.setAttribute("y", String(EYE.cy));
       lower.setAttribute("height", lid.toFixed(3));
-      const pupilX = EYE.pupilX * clamp(pose.pupil, 0.12, 2.1);
-      const pupilY = EYE.pupilY * (pose.pupil < 1 ? clamp(0.55 + pose.pupil * 0.45, 0.35, 1) : clamp(pose.pupil, 1, 1.7));
-      pupil.setAttribute("rx", pupilX.toFixed(3));
-      pupil.setAttribute("ry", pupilY.toFixed(3));
-      glow.setAttribute("opacity", clamp(pose.glow, 0, 0.85).toFixed(3));
-      disc.setAttribute("opacity", pose.iris > 0.04 ? "1" : "0");
+      hollow.setAttribute("opacity", clamp(pose.void, 0, 0.94).toFixed(3));
+      const breath = 0.08 + Math.sin(now / 860) * 0.05;
+      glow.setAttribute("opacity", clamp(pose.glow * 0.65 + breath, 0, 0.5).toFixed(3));
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
@@ -196,30 +199,67 @@ export function GothicCardBack({ size = "thumb", label }: { size?: "thumb" | "fu
           <clipPath id={clipId}>
             <ellipse cx={EYE.cx} cy={EYE.cy} rx={EYE.openX} ry={EYE.openY} />
           </clipPath>
-          <radialGradient id={`${clipId}-white`} cx="42%" cy="38%">
-            <stop offset="0%" stopColor="#fff4ee" />
-            <stop offset="55%" stopColor="#f0d2c8" />
-            <stop offset="100%" stopColor="#c98b86" />
+          <filter id={`${clipId}-soft`} x="-30%" y="-40%" width="160%" height="180%">
+            <feGaussianBlur stdDeviation="0.45" />
+          </filter>
+          <radialGradient id={`${clipId}-abyss`} cx="50%" cy="50%" r="58%">
+            <stop offset="0%" stopColor="#020001" stopOpacity="0.96" />
+            <stop offset="52%" stopColor="#140308" stopOpacity="0.74" />
+            <stop offset="100%" stopColor="#2a0408" stopOpacity="0.22" />
           </radialGradient>
-          <radialGradient id={`${clipId}-iris`} cx="50%" cy="45%">
-            <stop offset="0%" stopColor="#a32028" />
-            <stop offset="55%" stopColor="#6a1018" />
-            <stop offset="100%" stopColor="#2a0608" />
+          <radialGradient id={`${clipId}-iris`} cx="50%" cy="46%" r="62%">
+            <stop offset="0%" stopColor="#6e070e" />
+            <stop offset="68%" stopColor="#2a0408" />
+            <stop offset="100%" stopColor="#020001" />
           </radialGradient>
+          <linearGradient id={`${clipId}-lid-top`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#050204" />
+            <stop offset="72%" stopColor="#120306" />
+            <stop offset="100%" stopColor="#180406" stopOpacity="0.15" />
+          </linearGradient>
+          <linearGradient id={`${clipId}-lid-bot`} x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0%" stopColor="#050204" />
+            <stop offset="72%" stopColor="#120306" />
+            <stop offset="100%" stopColor="#180406" stopOpacity="0.15" />
+          </linearGradient>
         </defs>
+        <ellipse
+          ref={glowRef}
+          cx={EYE.cx}
+          cy={EYE.cy}
+          rx={EYE.openX + 1.6}
+          ry={EYE.openY + 1.15}
+          fill="none"
+          stroke="#2a0408"
+          strokeWidth="1.15"
+          opacity="0.12"
+        />
         <g clipPath={`url(#${clipId})`}>
-          <ellipse cx={EYE.cx} cy={EYE.cy} rx={EYE.openX} ry={EYE.openY} fill={`url(#${clipId}-white)`} />
-          <path d="M42 49.5 C45 48.6 47 50.4 50 49.8" fill="none" stroke="#8d2430" strokeWidth="0.28" opacity="0.8" />
-          <path d="M51 53.2 C54 54.1 57 52.4 59 53.4" fill="none" stroke="#7a1a24" strokeWidth="0.24" opacity="0.75" />
-          <path d="M44.5 52.6 C46 53.4 47.2 52.2 48.6 53" fill="none" stroke="#a02832" strokeWidth="0.2" opacity="0.7" />
-          <ellipse ref={glowRef} cx={EYE.cx} cy={EYE.cy} rx={EYE.openX} ry={EYE.openY} fill="#7a0810" opacity="0" />
-          <g ref={irisRef} opacity="1">
-            <ellipse ref={irisDiscRef} cx={EYE.cx} cy={EYE.cy} rx={EYE.irisX} ry={EYE.irisY} fill={`url(#${clipId}-iris)`} />
-            <ellipse ref={pupilRef} cx={EYE.cx} cy={EYE.cy} rx={EYE.pupilX} ry={EYE.pupilY} fill="#070203" />
-            <ellipse cx={EYE.cx - 1.1} cy={EYE.cy - 0.8} rx="0.7" ry="0.35" fill="#fff" opacity="0.55" />
+          <ellipse ref={voidRef} cx={EYE.cx} cy={EYE.cy} rx={EYE.openX * 0.72} ry={EYE.openY * 0.86} fill={`url(#${clipId}-abyss)`} opacity="0" />
+          <g ref={irisRef} className="gothic-iris" opacity="0.84" style={{ mixBlendMode: "multiply" }}>
+            <ellipse cx={EYE.cx} cy={EYE.cy} rx={EYE.irisX} ry={EYE.irisY} fill={`url(#${clipId}-iris)`} />
+            <ellipse cx={EYE.cx} cy={EYE.cy} rx={EYE.irisX + 0.45} ry={EYE.irisY + 0.28} fill="#020001" opacity="0.28" />
+            <ellipse cx={EYE.cx} cy={EYE.cy} rx={EYE.slitX} ry={EYE.slitY} fill="#020001" />
+            <ellipse cx={EYE.cx - 0.7} cy={EYE.cy - 0.55} rx="0.28" ry="0.14" fill="#4a1014" opacity="0.45" />
           </g>
-          <rect ref={upperRef} x={EYE.cx - EYE.openX - 1} y={EYE.cy - EYE.openY} width={EYE.openX * 2 + 2} height="0" fill="#120c0c" />
-          <rect ref={lowerRef} x={EYE.cx - EYE.openX - 1} y={EYE.cy} width={EYE.openX * 2 + 2} height="0" fill="#1a1012" />
+          <rect
+            ref={upperRef}
+            x={EYE.cx - EYE.openX - 2}
+            y={EYE.cy - EYE.openY - 0.4}
+            width={EYE.openX * 2 + 4}
+            height="0"
+            fill={`url(#${clipId}-lid-top)`}
+            filter={`url(#${clipId}-soft)`}
+          />
+          <rect
+            ref={lowerRef}
+            x={EYE.cx - EYE.openX - 2}
+            y={EYE.cy}
+            width={EYE.openX * 2 + 4}
+            height="0"
+            fill={`url(#${clipId}-lid-bot)`}
+            filter={`url(#${clipId}-soft)`}
+          />
         </g>
       </svg>
     </span>
