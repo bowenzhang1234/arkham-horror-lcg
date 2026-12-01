@@ -401,16 +401,21 @@
 .ark-card.landscape .ark-stats { flex-wrap: nowrap; }
 .ark-tokens { position: absolute; left: 0.4rem; bottom: 0.4rem; display: flex; gap: 0.2rem; }
 .ark-token {
-  min-width: 1.35rem;
-  height: 1.35rem;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  color: #fff8e8;
-  font-size: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.08rem;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: #f6edd8;
+  font-size: 0.72rem;
   font-weight: 700;
-  box-shadow: inset 0 -2px 3px rgba(0,0,0,.35), 0 2px 4px rgba(0,0,0,.4);
 }
+.ark-token svg { width: 22px; height: 22px; }
+.ark-token b { font-family: Cinzel, "Cormorant Garamond", serif; line-height: 1; }
 .ark-zoom-layer {
   position: fixed;
   z-index: 70;

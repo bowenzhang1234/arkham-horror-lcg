@@ -425,14 +425,14 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
           <div>
             <h2>{lang === "en" ? mustCard(player.id).name.en : mustCard(player.id).name.zh}</h2>
             <div className="token-row">
-              <GameToken kind="resource" count={player.resources} lang={lang} flash={spend} />
-              <GameToken kind="clue" count={player.clues} lang={lang} />
+              <GameToken kind="resource" count={player.resources} lang={lang} flash={spend} density="small" />
+              <GameToken kind="clue" count={player.clues} lang={lang} density="small" />
               <span className="token-pill">{lang === "en" ? "Actions" : "行动"} {player.actions}</span>
             </div>
             <div className="token-row">
-              <GameToken kind="damage" count={player.damage} lang={lang} />
+              <GameToken kind="damage" count={player.damage} lang={lang} density="small" />
               <span className="token-max">/ {mustCard(player.id).investigator!.health}</span>
-              <GameToken kind="horror" count={player.horror} lang={lang} />
+              <GameToken kind="horror" count={player.horror} lang={lang} density="small" />
               <span className="token-max">/ {mustCard(player.id).investigator!.sanity}</span>
             </div>
           </div>

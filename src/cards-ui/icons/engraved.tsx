@@ -9,7 +9,7 @@ export type IconDensity = "detail" | "small";
  * still read at 20px. They are not traced from the published card game.
  */
 
-export type MarkName = IconId | "damage" | "cost_badge";
+export type MarkName = IconId | "damage" | "horror" | "cost_badge";
 
 type Metal = {
   face: [string, string, string];
@@ -153,6 +153,12 @@ const METAL: Record<MarkName, Metal> = {
     ink: "#6A1014",
     hatch: true,
   },
+  horror: {
+    face: ["#E4E6EA", "#B0B4BC", "#5C616A"],
+    rim: ["#F2F3F5", "#C8CCD2", "#6A7078", "#22262C"],
+    ink: "#1A1C20",
+    hatch: false,
+  },
 };
 
 const NUMERAL = "Cinzel, 'Cormorant Garamond', Georgia, serif";
@@ -187,6 +193,10 @@ export const PAINTED_FILES = [
   "reaction",
   "action",
   "fast",
+  "doom",
+  "clue",
+  "damage",
+  "horror",
 ] as const;
 
 /** 256px masters used on zoom, the studio, and large chaos coins. */
@@ -215,7 +225,14 @@ export const PAINTED_HIRES_FILES = [
   "reaction",
   "action",
   "fast",
+  "doom",
+  "clue",
+  "damage",
+  "horror",
 ] as const;
+
+/** HUD coins ship as `<name>.webp` (256) and `<name>_64.webp`, not the `-256`/`-64` pair. */
+export const HUD_COIN_FILES = ["doom", "clue", "damage", "horror"] as const;
 
 const FILE_BY_MARK: Partial<Record<MarkName, (typeof PAINTED_FILES)[number]>> = {
   willpower: "willpower",
@@ -242,11 +259,19 @@ const FILE_BY_MARK: Partial<Record<MarkName, (typeof PAINTED_FILES)[number]>> = 
   reaction: "reaction",
   action: "action",
   fast: "fast",
+  doom: "doom",
+  clue: "clue",
+  damage: "damage",
+  horror: "horror",
 };
 
 const PAINTED_HIRES = new Set<string>(PAINTED_HIRES_FILES);
+const HUD_COINS = new Set<string>(HUD_COIN_FILES);
 
 function paintedSrc(file: string, density: IconDensity): string {
+  if (HUD_COINS.has(file)) {
+    return density === "detail" ? `/icons/realistic/${file}.webp` : `/icons/realistic/${file}_64.webp`;
+  }
   const px = density === "detail" && PAINTED_HIRES.has(file) ? 256 : 64;
   return `/icons/realistic/${file}-${px}.webp`;
 }

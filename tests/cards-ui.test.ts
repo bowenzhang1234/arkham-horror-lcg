@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { ICON_IDS, ICON_THEMES, PAINTED_FILES, PAINTED_HIRES_FILES, orientationFor } from "../src/cards-ui/index.ts";
+import { HUD_COIN_FILES, ICON_IDS, ICON_THEMES, PAINTED_FILES, PAINTED_HIRES_FILES, orientationFor } from "../src/cards-ui/index.ts";
 import { allCards } from "../src/engine/registry.ts";
 import { toCardView } from "../src/ui/cardView.ts";
 import { studioCards, studioIds } from "../src/studio/catalog.ts";
@@ -42,17 +42,20 @@ describe("card studio catalog", () => {
     for (const theme of Object.values(ICON_THEMES)) {
       for (const id of ICON_IDS) expect(theme.icons[id]?.length, `${theme.label} ${id}`).toBeGreaterThan(0);
     }
+    const hud = new Set<string>(HUD_COIN_FILES);
     for (const name of PAINTED_FILES) {
-      const bytes = readFileSync(new URL(`../public/icons/realistic/${name}-64.webp`, import.meta.url));
-      expect(bytes.subarray(0, 4).toString(), name).toBe("RIFF");
-      expect(bytes.subarray(8, 12).toString(), name).toBe("WEBP");
-      expect(bytes.length, name).toBeGreaterThan(500);
+      const file = hud.has(name) ? `${name}_64.webp` : `${name}-64.webp`;
+      const bytes = readFileSync(new URL(`../public/icons/realistic/${file}`, import.meta.url));
+      expect(bytes.subarray(0, 4).toString(), file).toBe("RIFF");
+      expect(bytes.subarray(8, 12).toString(), file).toBe("WEBP");
+      expect(bytes.length, file).toBeGreaterThan(500);
     }
     for (const name of PAINTED_HIRES_FILES) {
-      const hires = readFileSync(new URL(`../public/icons/realistic/${name}-256.webp`, import.meta.url));
-      expect(hires.subarray(0, 4).toString(), `${name}-256`).toBe("RIFF");
-      expect(hires.subarray(8, 12).toString(), `${name}-256`).toBe("WEBP");
-      expect(hires.length, `${name}-256`).toBeGreaterThan(8000);
+      const file = hud.has(name) ? `${name}.webp` : `${name}-256.webp`;
+      const hires = readFileSync(new URL(`../public/icons/realistic/${file}`, import.meta.url));
+      expect(hires.subarray(0, 4).toString(), file).toBe("RIFF");
+      expect(hires.subarray(8, 12).toString(), file).toBe("WEBP");
+      expect(hires.length, file).toBeGreaterThan(8000);
     }
     for (const weakness of allCards().filter((card) => card.basicWeakness)) {
       expect(toCardView(weakness, "zh").orientation).toBe("portrait");

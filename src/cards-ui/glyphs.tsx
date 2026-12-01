@@ -1,4 +1,5 @@
 import type { CardSkill, CardToken } from "./types.ts";
+import { EngravedIcon } from "./icons/engraved.tsx";
 import { ThemeIcon, useIconTheme } from "./icons/theme.tsx";
 import type { IconId } from "./icons/themes.ts";
 
@@ -175,18 +176,19 @@ export function UseGlyph({ kind }: { kind: string }) {
   );
 }
 
-const TOKEN_COLOR: Record<CardToken["kind"], string> = {
-  damage: "#b4232c",
-  horror: "#3d6fbf",
-  doom: "#6a3d86",
-  clue: "#1f8a8a",
-  resource: "#c9962a",
+const TOKEN_MARK: Record<CardToken["kind"], "damage" | "horror" | "doom" | "clue" | "resource"> = {
+  damage: "damage",
+  horror: "horror",
+  doom: "doom",
+  clue: "clue",
+  resource: "resource",
 };
 
 export function TokenChip({ token, label }: { token: CardToken; label: string }) {
   return (
-    <span className={`ark-token kind-${token.kind}`} style={{ background: TOKEN_COLOR[token.kind] }} title={label}>
-      {token.count}
+    <span className={`ark-token kind-${token.kind}`} title={label} aria-label={`${label} ${token.count}`}>
+      <EngravedIcon name={TOKEN_MARK[token.kind]} density="small" />
+      <b>{token.count}</b>
     </span>
   );
 }

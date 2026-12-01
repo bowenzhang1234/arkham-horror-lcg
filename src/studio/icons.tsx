@@ -40,7 +40,7 @@ const LABELS: Record<IconId, string> = {
 };
 
 const SAMPLE: IconId[] = ["willpower", "intellect", "combat", "agility", "wild", "elderSign", "health", "sanity", "skull", "autofail"];
-const REALISTIC: { name: IconId | "cost_badge"; label: string }[] = [
+const REALISTIC: { name: IconId | "cost_badge" | "damage" | "horror"; label: string }[] = [
   { name: "willpower", label: "Willpower" },
   { name: "intellect", label: "Intellect" },
   { name: "combat", label: "Combat" },
@@ -65,6 +65,10 @@ const REALISTIC: { name: IconId | "cost_badge"; label: string }[] = [
   { name: "reaction", label: "Reaction" },
   { name: "action", label: "Action" },
   { name: "fast", label: "Free" },
+  { name: "doom", label: "Doom" },
+  { name: "clue", label: "Clue" },
+  { name: "damage", label: "Damage" },
+  { name: "horror", label: "Horror" },
 ];
 const ZOOM = ["01004", "01001", "01016", "01018", "01060"];
 const HAND = ["01004", "01001", "01016", "01090", "01060"];

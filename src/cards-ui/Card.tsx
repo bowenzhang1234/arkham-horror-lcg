@@ -85,7 +85,7 @@ export function CardFace({
   ].filter(Boolean).join(" ");
   const density = size === "zoom" || size === "pile" ? "detail" : "small";
   const body = orientation === "landscape"
-    ? <Landscape card={card} lang={lang} compact={compact} tiny={tiny} />
+    ? <Landscape card={card} lang={lang} compact={compact} tiny={tiny} size={size} />
     : <Portrait card={card} lang={lang} compact={compact} tiny={tiny} />;
   return (
     <IconDensityProvider density={density}>
@@ -131,7 +131,7 @@ function Portrait({ card, lang, compact, tiny }: { card: CardView; lang: CardLan
   );
 }
 
-function Landscape({ card, lang, compact, tiny }: { card: CardView; lang: CardLang; compact: boolean; tiny: boolean }) {
+function Landscape({ card, lang, compact, tiny, size }: { card: CardView; lang: CardLang; compact: boolean; tiny: boolean; size: CardSize }) {
   const artFirst = card.type !== "act";
   return (
     <div className={`ark-split ${artFirst ? "art-first" : "art-second"}`}>
@@ -151,7 +151,7 @@ function Landscape({ card, lang, compact, tiny }: { card: CardView; lang: CardLa
               </span>
               {card.type === "investigator" && <InvestigatorVitals card={card} lang={lang} />}
               {card.threshold && (
-                <EngravedIcon className={`ark-threshold kind-${card.threshold.kind}`} name={card.threshold.kind} value={card.threshold.value} />
+                <EngravedIcon className={`ark-threshold kind-${card.threshold.kind}`} name={card.threshold.kind} value={card.threshold.value} density={size === "zoom" ? "detail" : "small"} />
               )}
             </header>
             {card.type === "investigator" && card.subname && <p className="ark-role">{card.subname}</p>}
