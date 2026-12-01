@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ROADMAP } from "./content/roadmap.ts";
 import { collection, newCampaign, parseDeckJson, upgradeCost, validateDeck, type SlotLine } from "./engine/deck.ts";
 import type { CampaignState, CardInst, Difficulty, GameState, L10n, LangMode } from "./engine/model.ts";
 import { apply, createGame, legalActions, type LegalAction } from "./engine/play.ts";
 import { applyResolution } from "./engine/progress.ts";
-import { cardDef } from "./engine/query.ts";
+import { actionProgress, cardDef } from "./engine/query.ts";
 import { getCampaign, mustCard } from "./engine/registry.ts";
 import { traitLine } from "./ui/copy.ts";
 import { CardImage } from "./ui/art.tsx";
@@ -12,6 +12,8 @@ import { BagContents, ChaosDraw, SkillMath } from "./ui/chaos.tsx";
 import { DeckPicker, LibraryScreen } from "./ui/collection.tsx";
 import { loadLibrary, saveLibrary, type LibraryFile } from "./ui/library.ts";
 import { PileViewer, playerDeckIds, type PileKind } from "./ui/piles.tsx";
+import { GothicCardBack } from "./ui/GothicCardBack.tsx";
+import { EngravedIcon } from "./cards-ui/icons/engraved.tsx";
 import { GameToken } from "./ui/tokens.tsx";
 import { LocationScene } from "./ui/scene.tsx";
 import { EndScreen } from "./ui/end.tsx";
@@ -105,8 +107,8 @@ export default function App() {
         </div>
         <div className="lang">
           <button onClick={() => setScreen("library")}>{lang === "en" ? "Collection" : "收藏"}</button>
-          {(["zh", "en"] as const).map((mode) => (
-            <button key={mode} aria-pressed={lang === mode} onClick={() => setLang(mode)}>
+          {screen !== "play" && (["zh", "en"] as const).map((mode) => (
+            <button key={mode} className="lang-toggle" aria-pressed={lang === mode} onClick={() => setLang(mode)}>
               {mode === "zh" ? "中文" : "English"}
             </button>
           ))}
@@ -427,13 +429,11 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
             <div className="token-row">
               <GameToken kind="resource" count={player.resources} lang={lang} flash={spend} density="small" />
               <GameToken kind="clue" count={player.clues} lang={lang} density="small" />
-              <span className="token-pill">{lang === "en" ? "Actions" : "行动"} {player.actions}</span>
+              <ActionReadout remaining={player.actions} budget={player.actionBudget} lang={lang} />
             </div>
-            <div className="token-row">
-              <GameToken kind="damage" count={player.damage} lang={lang} density="small" />
-              <span className="token-max">/ {mustCard(player.id).investigator!.health}</span>
-              <GameToken kind="horror" count={player.horror} lang={lang} density="small" />
-              <span className="token-max">/ {mustCard(player.id).investigator!.sanity}</span>
+            <div className="token-row vitals">
+              <VitalReadout kind="damage" remaining={Math.max(0, mustCard(player.id).investigator!.health - player.damage)} max={mustCard(player.id).investigator!.health} lang={lang} />
+              <VitalReadout kind="horror" remaining={Math.max(0, mustCard(player.id).investigator!.sanity - player.horror)} max={mustCard(player.id).investigator!.sanity} lang={lang} />
             </div>
           </div>
         </div>
@@ -447,10 +447,12 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
             if (play) onCommand(play.command);
           }}
         />
-        <h3>{lang === "en" ? "Threat" : "威胁"}</h3>
-        <div className="threat-row">
-          {player.threat.map((iid) => <MiniCard key={iid} inst={game.cards[iid]!} lang={lang} />)}
-          {player.engaged.map((iid) => <MiniCard key={iid} inst={game.cards[iid]!} lang={lang} />)}
+        <div className="threat-area">
+          <h3>{lang === "en" ? "Threat" : "威胁"}</h3>
+          <div className="threat-row">
+            {player.threat.map((iid) => <MiniCard key={iid} inst={game.cards[iid]!} lang={lang} />)}
+            {player.engaged.map((iid) => <MiniCard key={iid} inst={game.cards[iid]!} lang={lang} />)}
+          </div>
         </div>
       </section>
       <section className="stage">
@@ -488,8 +490,8 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
         </div>
       </section>
       <aside className="side">
-        <StoryCard id={game.agenda[game.agendaIndex] ?? "01105"} kicker={lang === "en" ? "Agenda" : "密谋"} lang={lang} extra={<GameToken kind="doom" count={game.doom} lang={lang} />} onOpen={setStory} />
-        <StoryCard id={game.act[game.actIndex] ?? "01108"} kicker={lang === "en" ? "Act" : "场景"} lang={lang} onOpen={setStory} />
+        <StoryCard id={game.agenda[game.agendaIndex] ?? "01105"} kicker={lang === "en" ? "Agenda" : "密谋"} lang={lang} mark={{ kind: "doom", count: game.doom }} onOpen={setStory} />
+        <StoryCard id={game.act[game.actIndex] ?? "01108"} kicker={lang === "en" ? "Act" : "场景"} lang={lang} mark={{ kind: "clue", count: mustCard(game.act[game.actIndex] ?? "01108").actClues ?? 0 }} onOpen={setStory} />
         <div className="panel log">
           {[...game.log].slice(-12).reverse().map((entry) => (
             <div key={entry.id} className={entry.tone}>{lang === "en" ? entry.en : entry.zh}</div>
@@ -500,8 +502,7 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
       <section className="hand-bar">
         <div className="hud-corner left">
           <button className="pile-icon draw" onClick={() => setPile("draw")} aria-label={lang === "en" ? "Draw pile" : "抽牌堆"}>
-            <span className="pile-stack" />
-            <span className="pile-stack second" />
+            <GothicCardBack size="thumb" />
             <b>{player.deck.length}</b>
           </button>
           <div className={`energy ${spend ? "flash" : ""}`}>
@@ -867,7 +868,36 @@ function pipLabel(skill: string, lang: LangMode): string {
   return lang === "en" ? pair[0] : pair[1];
 }
 
-function StoryCard({ id, kicker, extra, onOpen, lang }: { id: string; kicker: string; extra?: ReactNode; onOpen: (id: string) => void; lang: LangMode }) {
+function ActionReadout({ remaining, budget, lang }: { remaining: number; budget?: number; lang: LangMode }) {
+  const progress = actionProgress(remaining, budget);
+  const label = lang === "en" ? "Actions" : "行动";
+  return (
+    <span className="token-pill action-readout" aria-label={`${label} ${progress.current}/${progress.max}`}>
+      {label} {progress.current}/{progress.max}
+    </span>
+  );
+}
+
+function VitalReadout({ kind, remaining, max, lang }: { kind: "damage" | "horror"; remaining: number; max: number; lang: LangMode }) {
+  const label = kind === "damage" ? (lang === "en" ? "Health" : "生命") : (lang === "en" ? "Sanity" : "理智");
+  return (
+    <span className={`vital-readout ${kind}`} aria-label={`${label} ${remaining}/${max}`}>
+      <EngravedIcon name={kind} density="small" />
+      <span className="vital-fraction"><span>{remaining}</span><span>/</span><span>{max}</span></span>
+    </span>
+  );
+}
+
+function StoryMark({ kind, count }: { kind: "doom" | "clue"; count: number }) {
+  return (
+    <span className="story-mark">
+      <EngravedIcon name={kind} density="small" />
+      <b>{count}</b>
+    </span>
+  );
+}
+
+function StoryCard({ id, kicker, mark, onOpen, lang }: { id: string; kicker: string; mark?: { kind: "doom" | "clue"; count: number }; onOpen: (id: string) => void; lang: LangMode }) {
   return (
     <div
       className={`panel ${kicker === "Act" || kicker === "场景" ? "act" : "agenda"}`}
@@ -876,7 +906,7 @@ function StoryCard({ id, kicker, extra, onOpen, lang }: { id: string; kicker: st
       onClick={() => onOpen(id)}
       onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onOpen(id); } }}
     >
-      <div className="kicker">{kicker} {extra}</div>
+      <div className="kicker story-kicker">{kicker}{mark && <StoryMark kind={mark.kind} count={mark.count} />}</div>
       <GameCard defId={id} lang={lang} size="pile" />
     </div>
   );

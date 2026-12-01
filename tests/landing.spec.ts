@@ -16,6 +16,7 @@ for (const lang of ["zh", "en"] as const) {
       }, lang);
       await page.goto("/");
       await page.waitForSelector(".home");
+      await expect(page.locator(".lang-toggle")).toHaveCount(2);
       const overlaps = await page.evaluate(() => {
         function visibleRect(el: HTMLElement): DOMRect | null {
           let rect = el.getBoundingClientRect();
@@ -69,6 +70,7 @@ for (const lang of ["zh", "en"] as const) {
       await page.waitForSelector(".setup-screen");
       await page.locator(".start-game").click();
       await page.waitForSelector(".table");
+      await expect(page.locator(".lang-toggle")).toHaveCount(0);
     });
   }
 }

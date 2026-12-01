@@ -21,6 +21,21 @@ for (const lang of ["zh", "en"] as const) {
         }, { save: phase === "mulligan" ? mulligan : playing, language: lang });
         await page.goto("/");
         await page.waitForSelector(".table");
+        await expect(page.locator(".lang-toggle")).toHaveCount(0);
+        if (phase === "play") {
+          const deckClear = await page.evaluate(() => {
+            const pile = document.querySelector(".hud-corner.left .pile-icon.draw");
+            const badge = pile?.querySelector("b");
+            const energy = document.querySelector(".hud-corner.left .energy");
+            if (!(pile instanceof HTMLElement) || !(badge instanceof HTMLElement) || !(energy instanceof HTMLElement)) return "missing";
+            const boxes = [pile, badge, energy].map((el) => el.getBoundingClientRect());
+            const [deck, count, resources] = boxes;
+            const hits = (a: DOMRect, b: DOMRect) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+            if (hits(deck, resources) || hits(count, resources)) return "overlap";
+            return "clear";
+          });
+          expect(deckClear).toBe("clear");
+        }
         const overlaps = await page.evaluate(() => {
           function visibleRect(el: HTMLElement): DOMRect | null {
             let rect = el.getBoundingClientRect();

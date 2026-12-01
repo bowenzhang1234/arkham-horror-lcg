@@ -943,6 +943,13 @@ function nextRound(state: GameState): void {
   afterTest(state);
 }
 
+function gainActions(player: InvState, count: number): void {
+  if (count <= 0) return;
+  const budget = player.actionBudget ?? player.actions;
+  player.actions += count;
+  player.actionBudget = budget + count;
+}
+
 function beginTurn(state: GameState): void {
   if (state.round > 1) {
     for (const enemy of Object.values(state.cards)) {
@@ -966,6 +973,7 @@ function beginTurn(state: GameState): void {
     if (cardDef(state.cards[iid]!).constants?.some((mod) => mod.extraAction)) actions += 1;
   }
   player.actions = actions;
+  player.actionBudget = actions;
   player.tomeAction = !!mustCard(id).investigator?.tomeAction;
   player.limits = {};
   say(state, `Your turn. ${actions} actions.`, `你的回合，${actions} 次行动。`, "good");
@@ -994,7 +1002,7 @@ function runAbility(state: GameState, investigatorId: string, cardIid: string | 
   if (!ability) return;
   markLimit(state, investigatorId, ability);
   if (ability.effect === "discover") discoverClues(state, investigatorId, Number(ability.params?.n ?? 1));
-  if (ability.effect === "gainAction") inv(state, investigatorId).actions += Number(ability.params?.n ?? 1);
+  if (ability.effect === "gainAction") gainActions(inv(state, investigatorId), Number(ability.params?.n ?? 1));
   if (ability.effect === "resources") inv(state, investigatorId).resources += Number(ability.params?.n ?? 1);
   if (ability.effect === "draw") drawPlayer(state, investigatorId, Number(ability.params?.n ?? 1));
   if (ability.effect === "damageEnemy" && target) {
@@ -1551,7 +1559,7 @@ function activate(state: GameState, player: InvState, iid: string, index: number
       context: { kind: "ability", bonus: 0, onSuccess: "unlockDoor" },
     });
   } else if (ability.effect === "gainAction") {
-    player.actions += Number(ability.params?.n ?? 1);
+    gainActions(player, Number(ability.params?.n ?? 1));
     say(state, "You buy another action.", "你争取到一次额外行动。", "good");
   } else if (ability.effect === "resources") {
     player.resources += Number(ability.params?.n ?? 1);

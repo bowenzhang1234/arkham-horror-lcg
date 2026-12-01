@@ -210,6 +210,8 @@ export interface InvState {
   resources: number;
   clues: number;
   actions: number;
+  /** Actions granted this turn, including bonuses. Remaining actions live in `actions`. */
+  actionBudget?: number;
   locationId: string;
   deck: string[];
   hand: string[];

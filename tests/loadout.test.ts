@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { apply, createGame, legalActions } from "../src/engine/play.ts";
-import { skillBreakdown, skillValue, soakPool, usesLeft } from "../src/engine/query.ts";
+import { actionProgress, skillBreakdown, skillValue, soakPool, usesLeft } from "../src/engine/query.ts";
 import { allDecks } from "../src/engine/registry.ts";
 import "../src/content/index.ts";
 
@@ -50,6 +50,15 @@ describe("loadout summary", () => {
     expect(soakPool(game, "01001")).toEqual({ damage: 4, horror: 3 });
     expect(usesLeft(game, "01001")).toEqual([{ type: "ammo", remaining: 2, max: 4 }]);
     expect(game.investigators["01001"]!.play.filter((iid) => game.cards[iid]?.exhausted)).toHaveLength(1);
+  });
+
+  it("counts the action the investigator is on, and grows the budget when a bonus is granted", () => {
+    expect(actionProgress(3, 3)).toEqual({ current: 1, max: 3 });
+    expect(actionProgress(2, 3)).toEqual({ current: 2, max: 3 });
+    expect(actionProgress(1, 3)).toEqual({ current: 3, max: 3 });
+    expect(actionProgress(0, 3)).toEqual({ current: 3, max: 3 });
+    expect(actionProgress(4, 4)).toEqual({ current: 1, max: 4 });
+    expect(actionProgress(1, 4)).toEqual({ current: 4, max: 4 });
   });
 
   it("still offers a gun's fight from the equipped card", () => {

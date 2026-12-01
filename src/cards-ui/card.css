@@ -77,7 +77,7 @@
 .ark-card.is-exhausted { filter: saturate(0.25) brightness(0.72); transform: rotate(90deg); }
 .ark-card.is-unplayable { filter: grayscale(0.9) brightness(0.72); }
 .ark-card.is-hover.is-exhausted { transform: rotate(90deg) translateY(-6px); }
-.ark-name { display: flex; gap: 0.35rem; align-items: center; min-width: 0; }
+.ark-name { display: flex; gap: 0.35rem; align-items: center; min-width: 0; font-size: 1rem; }
 .ark-title { min-width: 0; flex: 1 1 auto; }
 .ark-name strong {
   display: block;
@@ -86,7 +86,8 @@
   line-height: 1.15;
   letter-spacing: 0.01em;
 }
-.ark-card.size-zoom .ark-name strong { font-size: 1.35rem; }
+.ark-card.size-zoom .ark-name { font-size: 1.35rem; }
+.ark-card.size-zoom .ark-name strong { font-size: 1em; }
 .ark-card.size-hand .ark-name,
 .ark-card.size-pile .ark-name,
 .ark-card.size-map-mini .ark-name { gap: 0.2rem; align-items: center; }
@@ -124,7 +125,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.ark-cost, .ark-threshold {
+.ark-cost {
   flex: 0 0 auto;
   width: var(--pip);
   height: var(--pip);
@@ -133,6 +134,23 @@
   box-shadow: none;
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45));
 }
+.ark-threshold {
+  flex: 0 0 auto;
+  width: auto;
+  height: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.12em;
+  background: none;
+  box-shadow: none;
+  filter: none;
+  font-size: 1em;
+  font-weight: 700;
+  line-height: 1;
+  color: inherit;
+}
+.ark-threshold svg { width: 1em; height: 1em; display: block; }
+.ark-threshold b { font-size: 1em; font-weight: 700; line-height: 1; font-family: inherit; }
 .ark-commits, .ark-vitals {
   display: flex;
   flex: 0 0 auto;

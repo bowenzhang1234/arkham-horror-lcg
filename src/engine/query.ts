@@ -165,6 +165,16 @@ export function skillValue(state: GameState, investigatorId: string, skill: Skil
 
 const SLOT_BASE: Record<Slot, number> = { hand: 2, arcane: 2, accessory: 1, body: 1, ally: 1, tarot: 0 };
 
+/** Which action of the turn the investigator is on, as `current/max` (1/3 at a fresh 3-action turn). */
+export function actionProgress(remaining: number, budget?: number): { current: number; max: number } {
+  const granted = budget && budget > 0 ? budget : undefined;
+  const max = Math.max(1, granted ?? Math.max(remaining, 3));
+  if (!granted && remaining <= 0) return { current: 1, max: 3 };
+  if (remaining <= 0) return { current: max, max };
+  const spent = Math.max(0, max - remaining);
+  return { current: Math.min(max, spent + 1), max };
+}
+
 export function slotLimit(state: GameState, investigatorId: string, slot: Slot): number {
   const player = inv(state, investigatorId);
   let limit = SLOT_BASE[slot];

@@ -1,11 +1,21 @@
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { LegalAction } from "../engine/play.ts";
 import type { CardInst, GameState, LangMode, Slot } from "../engine/model.ts";
-import { cardDef, skillBreakdown, slotLimit, slotsUsed, soakPool, usesLeft, type BonusLine } from "../engine/query.ts";
+import { cardDef, skillBreakdown, slotLimit, slotsUsed, usesLeft, type BonusLine } from "../engine/query.ts";
 import { EngravedIcon } from "../cards-ui/icons/engraved.tsx";
+import { CardImage } from "./art.tsx";
 import { GameCard } from "./gamecard.tsx";
 
 const SKILLS = ["willpower", "intellect", "combat", "agility"] as const;
+
+const PANEL_SLOTS: { id: Slot; en: string; zh: string }[] = [
+  { id: "hand", en: "Hand", zh: "手部" },
+  { id: "arcane", en: "Arcane", zh: "法术" },
+  { id: "accessory", en: "Accessory", zh: "饰品" },
+  { id: "body", en: "Body", zh: "身体" },
+  { id: "ally", en: "Ally", zh: "盟友" },
+];
 
 const SLOT_ROWS: { id: Slot | "other"; en: string; zh: string }[] = [
   { id: "hand", en: "Hand", zh: "手部" },
@@ -39,10 +49,8 @@ export function LoadoutSummary({
 }) {
   const zh = lang === "zh";
   const player = game.investigators[playerId]!;
-  const soak = soakPool(game, playerId);
   const uses = usesLeft(game, playerId);
   const exhausted = player.play.filter((iid) => game.cards[iid]?.exhausted).length;
-  const tarot = slotLimit(game, playerId, "tarot") > 0 || player.play.some((iid) => cardDef(game.cards[iid]!).slots.includes("tarot"));
   return (
     <div
       className="loadout"
@@ -80,28 +88,94 @@ export function LoadoutSummary({
           );
         })}
       </div>
-      <div className="loadout-meta">
-        <span>{zh ? `伤害承伤 ${soak.damage}` : `Damage soak ${soak.damage}`}</span>
-        <span>{zh ? `恐惧承伤 ${soak.horror}` : `Horror soak ${soak.horror}`}</span>
-        {uses.map((use) => (
-          <span key={use.type}>{useName(use.type, lang)} {use.remaining}/{use.max}</span>
+      {uses.length > 0 && (
+        <div className="loadout-meta">
+          {uses.map((use) => (
+            <span key={use.type}>{useName(use.type, lang)} {use.remaining}/{use.max}</span>
+          ))}
+        </div>
+      )}
+      <div className="slot-strip" aria-label={zh ? "装备槽" : "Equipment slots"}>
+        {PANEL_SLOTS.map((row) => (
+          <SlotGroup key={row.id} game={game} playerId={playerId} slot={row.id} label={zh ? row.zh : row.en} lang={lang} />
         ))}
       </div>
-      <div className="slot-pips" aria-label={zh ? "已占用槽位" : "Occupied slots"}>
-        {SLOT_ROWS.filter((row) => row.id !== "tarot" || tarot).filter((row) => row.id !== "other").map((row) => {
-          const slot = row.id as Slot;
-          const limit = slotLimit(game, playerId, slot);
-          const used = slotsUsed(game, playerId, slot);
-          if (limit <= 0 && used <= 0) return null;
-          return (
-            <span key={row.id} title={zh ? row.zh : row.en}>
-              <i>{zh ? row.zh : row.en}</i>
-              {Array.from({ length: Math.max(limit, used) }, (_, index) => <b key={index} className={index < used ? "filled" : ""} />)}
-            </span>
-          );
-        })}
+    </div>
+  );
+}
+
+function SlotGroup({ game, playerId, slot, label, lang }: { game: GameState; playerId: string; slot: Slot; label: string; lang: LangMode }) {
+  const player = game.investigators[playerId]!;
+  const limit = Math.max(1, slotLimit(game, playerId, slot));
+  const cards = player.play.filter((iid) => cardDef(game.cards[iid]!).slots.includes(slot));
+  const cells: ({ iid: string; span: number } | null)[] = [];
+  let used = 0;
+  for (const iid of cards) {
+    const span = slot === "hand" ? cardDef(game.cards[iid]!).hands ?? 1 : 1;
+    cells.push({ iid, span });
+    used += span;
+  }
+  while (used < limit) {
+    cells.push(null);
+    used += 1;
+  }
+  return (
+    <div className="slot-group">
+      <i>{label}</i>
+      <div className={`slot-cells ${limit > 1 ? "multi" : ""}`}>
+        {cells.map((cell, index) => cell ? (
+          <SlotThumb key={cell.iid} game={game} iid={cell.iid} lang={lang} label={label} span={cell.span} />
+        ) : (
+          <span key={`empty-${index}`} className="slot-empty" />
+        ))}
       </div>
     </div>
+  );
+}
+
+function SlotThumb({ game, iid, lang, label, span }: { game: GameState; iid: string; lang: LangMode; label: string; span: number }) {
+  const inst = game.cards[iid]!;
+  const def = cardDef(inst);
+  const name = lang === "zh" ? def.name.zh : def.name.en;
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const [box, setBox] = useState<DOMRect | null>(null);
+  const show = () => {
+    const next = buttonRef.current?.getBoundingClientRect();
+    if (next) setBox(next);
+    setOpen(true);
+  };
+  const hide = () => setOpen(false);
+  const left = box ? Math.min(box.right + 10, window.innerWidth - 340) : 0;
+  return (
+    <>
+      <button
+        ref={buttonRef}
+        type="button"
+        className={`slot-thumb ${span > 1 ? "wide" : ""}`}
+        aria-label={name}
+        title={label}
+        onMouseEnter={show}
+        onMouseLeave={hide}
+        onFocus={show}
+        onBlur={hide}
+      >
+        <CardImage code={def.id} alt="" />
+      </button>
+      {open && box && createPortal(
+        <div className="slot-preview" style={{ top: Math.max(8, Math.min(box.top, window.innerHeight - 480)), left }}>
+          <GameCard
+            defId={def.id}
+            lang={lang}
+            size="zoom"
+            exhausted={inst.exhausted}
+            damage={inst.tokens.damage ?? 0}
+            horror={inst.tokens.horror ?? 0}
+          />
+        </div>,
+        document.body,
+      )}
+    </>
   );
 }
 
