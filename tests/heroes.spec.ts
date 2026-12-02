@@ -9,7 +9,7 @@ const ROWS = [
 
 test("investigator cards share one size and keep the name clear", async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 900 });
-  await page.goto("/studio.html?view=icons");
+  await page.goto("./studio.html?view=icons");
   for (const row of ROWS) {
     const report = await page.locator(`#${row.id} .ark-card`).evaluateAll((cards) => cards.map((card) => {
       const name = card.querySelector(".ark-title strong") as HTMLElement;

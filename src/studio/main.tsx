@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Card, type CardLang, type CardSize, type CardState } from "../cards-ui/index.ts";
+import { publicPath } from "../basePath.ts";
 import { studioCards } from "./catalog.ts";
 import { IconCompare } from "./icons.tsx";
 import "./studio.css";
@@ -68,8 +69,8 @@ function Studio() {
           <h1>{lang === "zh" ? "卡牌工作室" : "Card studio"}</h1>
         </div>
         <span className="studio-links">
-          <a href="/studio.html?view=icons">图标方案</a>
-          <a href="/">{lang === "zh" ? "返回牌桌" : "Back to the table"}</a>
+          <a href={publicPath("/studio.html?view=icons")}>图标方案</a>
+          <a href={publicPath("/")}>{lang === "zh" ? "返回牌桌" : "Back to the table"}</a>
         </span>
       </header>
       <div className="studio-bar">

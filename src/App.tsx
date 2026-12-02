@@ -7,6 +7,7 @@ import { apply, createGame, legalActions, type LegalAction } from "./engine/play
 import { applyResolution } from "./engine/progress.ts";
 import { actionProgress, cardDef } from "./engine/query.ts";
 import { getCampaign, mustCard } from "./engine/registry.ts";
+import { publicPath } from "./basePath.ts";
 import { traitLine } from "./ui/copy.ts";
 import { ArtCrop, CardImage } from "./ui/art.tsx";
 import { BagContents, ChaosDraw, SkillMath } from "./ui/chaos.tsx";
@@ -46,7 +47,7 @@ export default function App() {
   const [campaign, setCampaign] = useState<CampaignState | null>(null);
   const [scenarioStart, setScenarioStart] = useState<CampaignState | null>(null);
   const [game, setGame] = useState<GameState | null>(null);
-  const [rulesOpen, setRulesOpen] = useState(false);
+  const [rulesOpen] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
 
   useEffect(() => {
@@ -437,7 +438,7 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
       <section className="panel investigator-panel">
         <div className="inv-head">
           <button className="portrait-button" onClick={() => setHeroFace("front")} aria-label={lang === "en" ? "View investigator" : "查看调查员"}>
-            <img src={`/illustrations/${player.id}.jpg`} alt="" />
+            <img src={publicPath(`/illustrations/${player.id}.jpg`)} alt="" />
           </button>
           <div>
             <h2>{lang === "en" ? mustCard(player.id).name.en : mustCard(player.id).name.zh}</h2>

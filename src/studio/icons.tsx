@@ -1,3 +1,4 @@
+import { publicPath } from "../basePath.ts";
 import { Card, ICON_IDS, ChaosCoin, EngravedIcon, LegacySketch, type IconId } from "../cards-ui/index.ts";
 import { referenceBag } from "../engine/chaos.ts";
 import { studioCards } from "./catalog.ts";
@@ -88,7 +89,7 @@ export function IconCompare() {
           <h1>写实图标</h1>
           <p>手绘硬币。放大和工作室用 256，牌面文字和手牌用 64。</p>
         </div>
-        <a href="/studio.html">返回卡牌</a>
+        <a href={publicPath("/studio.html")}>返回卡牌</a>
       </header>
 
       <h2>写实全套</h2>

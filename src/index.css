@@ -3,14 +3,14 @@
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url("/fonts/cinzel-700.ttf") format("truetype");
+  src: url("/arkham-horror-lcg/fonts/cinzel-700.ttf") format("truetype");
 }
 @font-face {
   font-family: "Cinzel";
   font-style: normal;
   font-weight: 900;
   font-display: swap;
-  src: url("/fonts/cinzel-900.ttf") format("truetype");
+  src: url("/arkham-horror-lcg/fonts/cinzel-900.ttf") format("truetype");
 }
 :root {
   color-scheme: dark;

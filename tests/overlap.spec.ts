@@ -19,7 +19,7 @@ for (const lang of ["zh", "en"] as const) {
           localStorage.setItem("notz-lang", language);
           localStorage.setItem("notz-save-v1", save);
         }, { save: phase === "mulligan" ? mulligan : playing, language: lang });
-        await page.goto("/");
+        await page.goto("./");
         await page.waitForSelector(".table");
         await expect(page.locator(".lang-toggle")).toHaveCount(0);
         if (phase === "play") {

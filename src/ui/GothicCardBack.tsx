@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from "react";
+import { publicPath } from "../basePath.ts";
 
 const EYE = { cx: 50.2, cy: 51.1, openX: 10, openY: 5.15, irisX: 4.15, irisY: 2.85, slitX: 0.42, slitY: 2.55 };
 
@@ -36,7 +37,7 @@ export function GothicCardBack({ size = "thumb", label }: { size?: "thumb" | "fu
   const lowerRef = useRef<SVGRectElement>(null);
   const voidRef = useRef<SVGEllipseElement>(null);
   const glowRef = useRef<SVGEllipseElement>(null);
-  const src = size === "full" ? "/art/card-back-gothic.webp" : "/art/card-back-gothic-thumb.webp";
+  const src = publicPath(size === "full" ? "/art/card-back-gothic.webp" : "/art/card-back-gothic-thumb.webp");
 
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

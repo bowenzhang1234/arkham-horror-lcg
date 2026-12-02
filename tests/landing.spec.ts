@@ -14,7 +14,7 @@ for (const lang of ["zh", "en"] as const) {
         localStorage.setItem("notz-lang", language);
         localStorage.removeItem("notz-save-v1");
       }, lang);
-      await page.goto("/");
+      await page.goto("./");
       await page.waitForSelector(".home");
       await expect(page.locator(".lang-toggle")).toHaveCount(2);
       const overlaps = await page.evaluate(() => {
