@@ -192,7 +192,7 @@ textarea { width: 100%; min-height: 120px; background: #120e16; border: 1px soli
   position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
   --px: 0; --py: 0; --dx: 0; --dy: 0;
 }
-.scene-plate { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; filter: none; }
+.scene-plate { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; filter: none; transform: scale(1.06) translate(calc(var(--px) * -12px), calc(var(--py) * -8px)); }
 .phase-leave .scene-plate { animation: sceneLeave 0.42s ease forwards; }
 .phase-enter .scene-plate { animation: sceneEnter 0.55s ease; }
 .scene-vignette {
@@ -287,7 +287,7 @@ textarea { width: 100%; min-height: 120px; background: #120e16; border: 1px soli
 }
 .map-hint { position: relative; z-index: 1; margin: 0.2rem 0.3rem 0; color: var(--mist); font-size: 0.75rem; }
 @keyframes sceneLeave { to { transform: translate3d(calc(var(--dx) * 18%), calc(var(--dy) * 14%), 0) scale(1.12); opacity: 0.2; } }
-@keyframes sceneEnter { from { transform: scale(1.08); opacity: 0.35; } to { transform: none; opacity: 1; } }
+@keyframes sceneEnter { from { transform: scale(1.12) translate(calc(var(--px) * -12px), calc(var(--py) * -8px)); opacity: 0.35; } to { transform: scale(1.06) translate(calc(var(--px) * -12px), calc(var(--py) * -8px)); opacity: 1; } }
 @keyframes fog { from { transform: translateX(-8%); } to { transform: translateX(18%); } }
 @media (prefers-reduced-motion: reduce) {
   .scene-plate, .scene-fog i, .gothic-eye { animation: none !important; }
