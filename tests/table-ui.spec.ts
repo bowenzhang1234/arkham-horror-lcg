@@ -79,8 +79,35 @@ test("agenda modal, face-up discard, and the location stage", async ({ page }) =
   await expect(page.locator(".story-sheet")).not.toContainText("When it flips");
   await page.keyboard.press("Escape");
   await expect(page.locator(".story-sheet")).toHaveCount(0);
-  await page.locator(".minimap-cell.locked").first().click();
-  await expect(page.locator(".loc-note")).toBeVisible();
+  await page.locator(".minimap-open").click();
+  await expect(page.locator(".move-map")).toBeVisible();
+  await expect(page.locator(".move-node.here")).toContainText("书房");
+  await expect(page.locator(".move-traveler")).toBeVisible();
+  await page.locator(".move-map-cancel").click();
+  await expect(page.locator(".move-map")).toHaveCount(0);
+  await expect(page.locator(".loc-name")).toHaveText("书房");
+});
+
+test("travel along a connection spends the move only after the walk", async ({ page }) => {
+  const save = withDiscard(playing);
+  save.game.locations["01112"].inPlay = true;
+  save.game.locations["01112"].revealed = true;
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript((blob) => {
+    localStorage.setItem("notz-lang", "zh");
+    localStorage.setItem("notz-save-v1", JSON.stringify(blob));
+  }, save);
+  await page.goto("./");
+  await page.waitForSelector(".loc-name");
+  await page.getByRole("button", { name: "移动", exact: true }).click();
+  await expect(page.locator(".move-node[data-location='01112']")).toBeEnabled();
+  await expect(page.locator(".move-node[data-location='01114']")).toBeDisabled();
+  await page.locator(".move-node[data-location='01114']").click({ force: true });
+  await expect(page.locator(".loc-name")).toHaveText("书房");
+  await page.locator(".move-node[data-location='01112']").click();
+  await expect(page.locator(".move-traveler.is-walking")).toBeVisible();
+  await expect(page.locator(".loc-name")).toHaveText("走廊", { timeout: 4000 });
+  await expect(page.locator(".move-map")).toHaveCount(0);
 });
 
 async function strayLanguage(page: import("@playwright/test").Page, lang: "zh" | "en") {

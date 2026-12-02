@@ -1,3 +1,5 @@
+import { useEffect, useRef, useState } from "react";
+import { publicPath } from "../basePath.ts";
 import type { LegalAction } from "../engine/play.ts";
 import type { CardInst, GameState, LangMode } from "../engine/model.ts";
 import { cardDef, enemiesAt, hasKeyword } from "../engine/query.ts";
@@ -63,6 +65,20 @@ export function layoutCell(layout: string[][], id: string): { x: number; y: numb
   return null;
 }
 
+/** Smoothstep so the token eases out of one room and into the next. */
+export function travelPoint(from: { x: number; y: number }, to: { x: number; y: number }, t: number): { x: number; y: number } {
+  const clamped = Math.max(0, Math.min(1, t));
+  const eased = clamped < 0.5 ? 2 * clamped * clamped : 1 - ((-2 * clamped + 2) ** 2) / 2;
+  return {
+    x: from.x + (to.x - from.x) * eased,
+    y: from.y + (to.y - from.y) * eased,
+  };
+}
+
+export function legalMoveIds(actions: LegalAction[]): string[] {
+  return actions.flatMap((action) => action.command.type === "move" && action.command.locationId ? [action.command.locationId] : []);
+}
+
 /** Why a room cannot be entered. Null means the board itself allows the step. */
 export function moveBlockReason(game: GameState, fromId: string, toId: string, lang: LangMode): string | null {
   if (fromId === toId) return null;
@@ -83,7 +99,6 @@ export function LocationPlay({
   note,
   onCommand,
   onOpenMap,
-  onPick,
 }: {
   game: GameState;
   locationId: string;
@@ -92,7 +107,6 @@ export function LocationPlay({
   note: string | null;
   onCommand: (action: LegalAction) => void;
   onOpenMap: () => void;
-  onPick: (id: string) => void;
 }) {
   const zh = lang === "zh";
   const place = game.locations[locationId];
@@ -120,7 +134,7 @@ export function LocationPlay({
           </div>
           {note && <p className="loc-note" role="status">{note}</p>}
         </div>
-        <MiniMap game={game} here={locationId} lang={lang} onOpen={onOpenMap} onPick={onPick} />
+        <MiniMap game={game} here={locationId} lang={lang} onOpen={onOpenMap} />
       </header>
       <div className="loc-spacer" />
       <footer className="loc-bottom">
@@ -211,13 +225,11 @@ export function MiniMap({
   here,
   lang,
   onOpen,
-  onPick,
 }: {
   game: GameState;
   here: string;
   lang: LangMode;
   onOpen: () => void;
-  onPick: (id: string) => void;
 }) {
   const zh = lang === "zh";
   const links = mapLinks(game);
@@ -249,7 +261,7 @@ export function MiniMap({
                   className={`minimap-cell ${id === here ? "here" : ""} ${place?.inPlay ? "in" : "locked"} ${fog ? "fog" : "revealed"}`}
                   aria-current={id === here ? "true" : undefined}
                   title={id === here ? name : locked ?? name}
-                  onClick={() => onPick(id)}
+                  onClick={onOpen}
                 >
                   <b>{name}</b>
                   <span className="mm-badges">
@@ -363,5 +375,141 @@ function LocationTile({
         {enemies.length > 0 && <em className="mm-enemy">{zh ? `敌人 ${enemies.length}` : `Enemies ${enemies.length}`}</em>}
       </span>
     </button>
+  );
+}
+
+export function MoveMapModal({
+  game,
+  here,
+  lang,
+  actions,
+  investigatorId,
+  onCancel,
+  onArrive,
+}: {
+  game: GameState;
+  here: string;
+  lang: LangMode;
+  actions: LegalAction[];
+  investigatorId: string;
+  onCancel: () => void;
+  onArrive: (id: string) => void;
+}) {
+  const zh = lang === "zh";
+  const legal = new Set(legalMoveIds(actions));
+  const links = mapLinks(game);
+  const [trip, setTrip] = useState<string | null>(null);
+  const [progress, setProgress] = useState(0);
+  const sent = useRef(false);
+  const arriveRef = useRef(onArrive);
+  arriveRef.current = onArrive;
+  const rooms = game.layout.flat().filter(Boolean);
+
+  useEffect(() => {
+    if (!trip) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      if (!sent.current) {
+        sent.current = true;
+        arriveRef.current(trip);
+      }
+      return;
+    }
+    const start = performance.now();
+    const duration = 1200;
+    let frame = 0;
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / duration);
+      setProgress(t);
+      if (t < 1) {
+        frame = requestAnimationFrame(tick);
+        return;
+      }
+      if (!sent.current) {
+        sent.current = true;
+        arriveRef.current(trip);
+      }
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [trip]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !trip) onCancel();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onCancel, trip]);
+
+  const origin = layoutCell(game.layout, here);
+  const destination = layoutCell(game.layout, trip ?? here);
+  const point = origin && destination ? travelPoint(origin, destination, trip ? progress : 0) : origin;
+  const bob = trip && progress > 0 && progress < 1 ? Math.sin(progress * Math.PI * 4) * -6 : 0;
+
+  return (
+    <div className="move-map-overlay" onClick={() => { if (!trip) onCancel(); }}>
+      <div className="move-map" role="dialog" aria-modal="true" aria-label={zh ? "移动" : "Move"} onClick={(event) => event.stopPropagation()}>
+        <header className="move-map-head">
+          <div>
+            <div className="kicker">{zh ? "移动" : "Move"}</div>
+            <h2>{zh ? "选择相连的地点" : "Choose a connected location"}</h2>
+          </div>
+          <button type="button" className="move-map-cancel" disabled={!!trip} onClick={onCancel}>{zh ? "取消" : "Cancel"}</button>
+        </header>
+        <p className="move-map-hint">{zh ? "只能走到相连并且已经可以进入的地点。取消不会花费行动。" : "You can only walk to a connected location you can enter. Cancel spends nothing."}</p>
+        <div className="move-board">
+          <svg className="move-links" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            {links.map(([a, b]) => {
+              const from = layoutCell(game.layout, a);
+              const to = layoutCell(game.layout, b);
+              if (!from || !to) return null;
+              const active = trip && ((a === here && b === trip) || (b === here && a === trip));
+              return <line key={`${a}-${b}`} className={active ? "is-path" : ""} x1={from.x} y1={from.y} x2={to.x} y2={to.y} />;
+            })}
+          </svg>
+          {rooms.map((id) => {
+            const cell = layoutCell(game.layout, id);
+            if (!cell) return null;
+            const place = game.locations[id];
+            const def = mustCard(id);
+            const name = zh ? def.name.zh : def.name.en;
+            const canGo = legal.has(id);
+            const current = id === here;
+            return (
+              <button
+                key={id}
+                type="button"
+                data-location={id}
+                className={`move-node ${current ? "here" : ""} ${canGo ? "legal" : "dim"} ${place?.inPlay ? "in" : "out"}`}
+                style={{ left: `${cell.x}%`, top: `${cell.y}%` }}
+                disabled={!canGo || !!trip}
+                aria-current={current ? "true" : undefined}
+                onClick={() => { if (canGo && !trip) setTrip(id); }}
+              >
+                <ArtCrop code={id} alt="" />
+                <strong>{name}</strong>
+                <span>
+                  {current && (zh ? "你在这里" : "You are here")}
+                  {!current && canGo && (zh ? "可以前往" : "Can go")}
+                  {!current && !canGo && (place?.inPlay ? (zh ? "不能去" : "Can't go") : (zh ? "尚未入场" : "Not in play"))}
+                  {place?.inPlay ? ` · ${zh ? "线索" : "Clues"} ${place.clues}` : ""}
+                </span>
+              </button>
+            );
+          })}
+          {point && (
+            <span
+              className={`move-traveler ${trip ? "is-walking" : ""}`}
+              style={{ left: `${point.x}%`, top: `calc(${point.y}% + ${bob}px)` }}
+              aria-hidden="true"
+            >
+              <img src={publicPath(`/illustrations/${investigatorId}.jpg`)} alt="" />
+            </span>
+          )}
+        </div>
+        {trip && <p className="move-map-status" role="status">{zh ? "正在沿通道走过去…" : "Walking the passage…"}</p>}
+      </div>
+    </div>
   );
 }
