@@ -436,12 +436,35 @@
 .ark-token b { font-family: Cinzel, "Cormorant Garamond", serif; line-height: 1; }
 .ark-zoom-layer {
   position: fixed;
-  z-index: 70;
+  z-index: 80;
   left: 50%;
-  top: 12vh;
+  top: 8vh;
   transform: translateX(-50%);
   pointer-events: none;
   filter: drop-shadow(0 24px 40px rgba(0,0,0,.55));
+}
+.ark-zoom-layer .ark-card.portrait.size-zoom,
+.slot-preview .ark-card.portrait.size-zoom {
+  height: auto;
+  max-height: min(86vh, 800px);
+  overflow: auto;
+}
+.ark-zoom-layer .ark-card.portrait.size-zoom .ark-art,
+.slot-preview .ark-card.portrait.size-zoom .ark-art {
+  flex: 0 0 156px;
+  height: 156px;
+  min-height: 156px;
+}
+.ark-zoom-layer .ark-card.portrait.size-zoom .ark-parchment,
+.slot-preview .ark-card.portrait.size-zoom .ark-parchment {
+  flex: 0 0 auto;
+  max-height: none;
+  overflow: visible;
+}
+.ark-zoom-layer .ark-fit,
+.slot-preview .ark-fit {
+  overflow: visible;
+  height: auto;
 }
 .ark-card.lang-en .ark-name strong,
 .ark-card.lang-en .ark-fit { font-family: "Cormorant Garamond", "Noto Serif SC", serif; }

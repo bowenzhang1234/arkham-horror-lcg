@@ -88,6 +88,29 @@ test("agenda modal, face-up discard, and the location stage", async ({ page }) =
   await expect(page.locator(".loc-name")).toHaveText("书房");
 });
 
+test("hovering Arcane Initiate shows her printed ability text", async ({ page }) => {
+  const save = withDiscard(playing);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript((blob) => {
+    localStorage.setItem("notz-lang", "zh");
+    localStorage.setItem("notz-save-v1", JSON.stringify(blob));
+  }, save);
+  await page.goto("./");
+  await page.waitForSelector(".table");
+  const card = page.locator('.hand-card [data-card="01063"]');
+  await card.hover();
+  const zoom = page.locator(".ark-zoom-layer");
+  await expect(zoom).toBeVisible();
+  await expect(zoom).toContainText("新晋术士");
+  await expect(zoom).toContainText("她入场时");
+  await expect(zoom).toContainText("法术");
+  const readable = await zoom.locator(".ark-fit").evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    return box.height > 20 && el.scrollHeight <= el.clientHeight + 2;
+  });
+  expect(readable).toBe(true);
+});
+
 test("travel along a connection spends the move only after the walk", async ({ page }) => {
   const save = withDiscard(playing);
   save.game.locations["01112"].inPlay = true;

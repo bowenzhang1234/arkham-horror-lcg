@@ -20,7 +20,7 @@ import { EngravedIcon } from "./cards-ui/icons/engraved.tsx";
 import { GameToken } from "./ui/tokens.tsx";
 import { EndScreen } from "./ui/end.tsx";
 import { EquipmentScreen, LoadoutSummary } from "./ui/equipment.tsx";
-import { GameCard } from "./ui/gamecard.tsx";
+import { CardPeek, GameCard } from "./ui/gamecard.tsx";
 
 const SAVE_KEY = "notz-save-v1";
 const LANG_KEY = "notz-lang";
@@ -563,7 +563,7 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
                 }}
               >
                 {selected && <span className="check">✓</span>}
-                <GameCard defId={game.cards[iid]!.defId} lang={lang} size="hand" selected={selected} unplayable={!playable && !choosing} />
+                <GameCard defId={game.cards[iid]!.defId} lang={lang} size="hand" preview selected={selected} unplayable={!playable && !choosing} />
               </div>
             );
           })}
@@ -924,6 +924,7 @@ function PileFace({
 function MiniCard({ inst, lang, span = 1 }: { inst: CardInst; lang: LangMode; span?: number }) {
   const def = cardDef(inst);
   return (
+    <CardPeek defId={inst.defId} lang={lang} exhausted={inst.exhausted} damage={inst.tokens.damage} horror={inst.tokens.horror}>
     <span className="enemy-chip slot-card" style={{ gridColumn: `span ${span}` }}>
       <CardImage code={inst.defId} alt="" />
       <span>
@@ -935,6 +936,7 @@ function MiniCard({ inst, lang, span = 1 }: { inst: CardInst; lang: LangMode; sp
         </span>
       </span>
     </span>
+    </CardPeek>
   );
 }
 
