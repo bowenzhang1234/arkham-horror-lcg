@@ -58,7 +58,6 @@ export function LocationScene({
   useEffect(() => {
     const base = import.meta.env.BASE_URL;
     warmImage(`${base}scenes/house-slice.webp`);
-    warmImage(`${base}scenes/house-cthulhu.webp`);
   }, []);
 
   useEffect(() => {

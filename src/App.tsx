@@ -440,7 +440,6 @@ function Table({ lang, show, game, rulesOpen, onToggleRules, picked, setPicked, 
       className={`table ${showMap ? "map-mode" : "scene-mode"} ${gear ? "gear-open" : ""}`}
       style={{
         ["--house-slice" as string]: imageSet(`${import.meta.env.BASE_URL}scenes/house-slice.jpg`),
-        ["--house-backdrop" as string]: imageSet(`${import.meta.env.BASE_URL}scenes/house-cthulhu.jpg`),
       }}
     >
       <section className="panel investigator-panel">
