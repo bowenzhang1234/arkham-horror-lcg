@@ -1,4 +1,3 @@
-import { publicPath } from "../basePath.ts";
 import type { GameState, LangMode } from "../engine/model.ts";
 
 export function EndScreen({
@@ -38,7 +37,7 @@ export function EndScreen({
 
   return (
     <div className="end-screen">
-      <img className="end-art" src={publicPath(`/scenes/${place}.jpg`)} alt="" />
+      <img className="end-art" src={`${import.meta.env.BASE_URL}scenes/${place}.jpg`} alt="" />
       <div className="end-veil" />
       <div className="end-card">
         <div className="kicker">{zh ? game.scenarioName.zh : game.scenarioName.en}</div>

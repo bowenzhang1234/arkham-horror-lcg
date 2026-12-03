@@ -1,11 +1,9 @@
-import { useEffect, useRef, useState } from "react";
-import { publicPath } from "../basePath.ts";
 import type { LegalAction } from "../engine/play.ts";
 import type { CardInst, GameState, LangMode } from "../engine/model.ts";
 import { cardDef, enemiesAt, hasKeyword } from "../engine/query.ts";
 import { mustCard } from "../engine/registry.ts";
 import { ArtCrop } from "./art.tsx";
-import { CardPeek, GameCard } from "./gamecard.tsx";
+import { CardPeek } from "./gamecard.tsx";
 import { LocationScene } from "./scene.tsx";
 import { GameToken } from "./tokens.tsx";
 
@@ -65,20 +63,6 @@ export function layoutCell(layout: string[][], id: string): { x: number; y: numb
   return null;
 }
 
-/** Smoothstep so the token eases out of one room and into the next. */
-export function travelPoint(from: { x: number; y: number }, to: { x: number; y: number }, t: number): { x: number; y: number } {
-  const clamped = Math.max(0, Math.min(1, t));
-  const eased = clamped < 0.5 ? 2 * clamped * clamped : 1 - ((-2 * clamped + 2) ** 2) / 2;
-  return {
-    x: from.x + (to.x - from.x) * eased,
-    y: from.y + (to.y - from.y) * eased,
-  };
-}
-
-export function legalMoveIds(actions: LegalAction[]): string[] {
-  return actions.flatMap((action) => action.command.type === "move" && action.command.locationId ? [action.command.locationId] : []);
-}
-
 /** Why a room cannot be entered. Null means the board itself allows the step. */
 export function moveBlockReason(game: GameState, fromId: string, toId: string, lang: LangMode): string | null {
   if (fromId === toId) return null;
@@ -99,6 +83,7 @@ export function LocationPlay({
   note,
   onCommand,
   onOpenMap,
+  onPick,
 }: {
   game: GameState;
   locationId: string;
@@ -107,6 +92,7 @@ export function LocationPlay({
   note: string | null;
   onCommand: (action: LegalAction) => void;
   onOpenMap: () => void;
+  onPick: (id: string) => void;
 }) {
   const zh = lang === "zh";
   const place = game.locations[locationId];
@@ -134,7 +120,7 @@ export function LocationPlay({
           </div>
           {note && <p className="loc-note" role="status">{note}</p>}
         </div>
-        <MiniMap game={game} here={locationId} lang={lang} onOpen={onOpenMap} />
+        <MiniMap game={game} here={locationId} lang={lang} onOpen={onOpenMap} onPick={onPick} />
       </header>
       <div className="loc-spacer" />
       <footer className="loc-bottom">
@@ -222,59 +208,76 @@ function EnemyChip({
   );
 }
 
+type Rect = { left: number; top: number; width: number; height: number };
+
+/** Room rectangles over the house cross-section art (percent of the slice). */
+const HOUSE_RECTS: Record<string, Rect> = {
+  attic: { left: 31, top: 20, width: 38, height: 21 },
+  left: { left: 15.5, top: 42, width: 26, height: 33 },
+  mid: { left: 42, top: 42, width: 14.5, height: 33 },
+  right: { left: 57, top: 42, width: 26.5, height: 33 },
+  cellar: { left: 15, top: 77.5, width: 70, height: 13.5 },
+};
+
+function roomRect(layout: string[][], id: string): Rect {
+  for (let row = 0; row < layout.length; row++) {
+    const col = layout[row]?.indexOf(id) ?? -1;
+    if (col < 0) continue;
+    if (layout.length === 3) {
+      if (row === 0) return HOUSE_RECTS.attic;
+      if (row === 2) return HOUSE_RECTS.cellar;
+      return col === 0 ? HOUSE_RECTS.left : col === 1 ? HOUSE_RECTS.mid : HOUSE_RECTS.right;
+    }
+    const cell = layoutCell(layout, id);
+    if (cell) return { left: cell.x - 15, top: cell.y - 13, width: 30, height: 26 };
+  }
+  return { left: 35, top: 35, width: 30, height: 26 };
+}
+
 export function MiniMap({
   game,
   here,
   lang,
   onOpen,
+  onPick,
 }: {
   game: GameState;
   here: string;
   lang: LangMode;
   onOpen: () => void;
+  onPick: (id: string) => void;
 }) {
   const zh = lang === "zh";
-  const links = mapLinks(game);
+  const ids = game.layout.flat().filter(Boolean);
   return (
     <div className="minimap">
-      <div className="minimap-board">
-        <svg className="minimap-links" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          {links.map(([a, b]) => {
-            const from = layoutCell(game.layout, a);
-            const to = layoutCell(game.layout, b);
-            if (!from || !to) return null;
-            return <line key={`${a}-${b}`} x1={from.x} y1={from.y} x2={to.x} y2={to.y} />;
-          })}
-        </svg>
-        {game.layout.map((row, rowIndex) => (
-          <span className="minimap-row" key={rowIndex}>
-            {row.map((id, column) => {
-              if (!id) return <span key={`${rowIndex}-${column}`} className="minimap-gap" />;
-              const place = game.locations[id];
-              const def = mustCard(id);
-              const name = zh ? def.name.zh : def.name.en;
-              const enemies = enemiesAt(game, id).length;
-              const fog = !place?.inPlay || !place.revealed;
-              const locked = moveBlockReason(game, here, id, lang);
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  className={`minimap-cell ${id === here ? "here" : ""} ${place?.inPlay ? "in" : "locked"} ${fog ? "fog" : "revealed"}`}
-                  aria-current={id === here ? "true" : undefined}
-                  title={id === here ? name : locked ?? name}
-                  onClick={onOpen}
-                >
-                  <b>{name}</b>
-                  <span className="mm-badges">
-                    {place?.inPlay && <i className="mm-clue">{place.clues}</i>}
-                    {enemies > 0 && <i className="mm-enemy">{enemies}</i>}
-                  </span>
-                </button>
-              );
-            })}
-          </span>
-        ))}
+      <div className="minimap-slice">
+        {ids.map((id) => {
+          const place = game.locations[id];
+          const def = mustCard(id);
+          const name = zh ? def.name.zh : def.name.en;
+          const enemies = enemiesAt(game, id).length;
+          const fog = !place?.inPlay || !place.revealed;
+          const locked = moveBlockReason(game, here, id, lang);
+          const rect = roomRect(game.layout, id);
+          return (
+            <button
+              key={id}
+              type="button"
+              className={`minimap-room ${id === here ? "here" : ""} ${fog ? "fog" : "revealed"}`}
+              style={{ left: `${rect.left}%`, top: `${rect.top}%`, width: `${rect.width}%`, height: `${rect.height}%` }}
+              aria-current={id === here ? "true" : undefined}
+              title={id === here ? name : locked ?? name}
+              onClick={() => onPick(id)}
+            >
+              <b>{name}</b>
+              <span className="mm-badges">
+                {place?.inPlay && place.clues > 0 && <i className="mm-clue">{place.clues}</i>}
+                {enemies > 0 && <i className="mm-enemy">{enemies}</i>}
+              </span>
+            </button>
+          );
+        })}
       </div>
       <button type="button" className="minimap-open" onClick={onOpen}>{zh ? "全图" : "Full map"}</button>
     </div>
@@ -289,6 +292,7 @@ export function MapBoard({
   note,
   onMove,
   onExplain,
+  onClose,
 }: {
   game: GameState;
   here: string;
@@ -297,221 +301,57 @@ export function MapBoard({
   note: string | null;
   onMove: (id: string) => void;
   onExplain: (id: string) => void;
+  onClose: () => void;
 }) {
   const zh = lang === "zh";
-  const links = mapLinks(game);
+  const ids = game.layout.flat().filter(Boolean);
+  const player = game.investigators[game.activeId] ?? game.investigators[game.leadId];
   return (
-    <div className="map-wrap">
-      <svg className="links" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-        {links.map(([a, b]) => {
-          const from = layoutCell(game.layout, a);
-          const to = layoutCell(game.layout, b);
-          if (!from || !to) return null;
+    <div className="map-wrap house-map" role="dialog" aria-modal="true" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <button type="button" className="house-map-close" onClick={onClose}>{zh ? "关闭" : "Close"} ✕</button>
+      <div className="house-slice">
+        {ids.map((id) => {
+          const place = game.locations[id];
+          const def = mustCard(id);
+          const name = zh ? def.name.zh : def.name.en;
+          const enemies = enemiesAt(game, id);
+          const fog = !place?.revealed;
+          const locked = !place?.inPlay || (!!def.location?.blockedUntilRevealed && !place?.revealed);
+          const legal = actions.some((action) => action.command.type === "move" && action.command.locationId === id);
+          const isHere = id === here;
+          const rect = roomRect(game.layout, id);
           return (
-            <g key={`${a}-${b}`}>
-              <line className="link-shadow" x1={from.x} y1={from.y} x2={to.x} y2={to.y} />
-              <line x1={from.x} y1={from.y} x2={to.x} y2={to.y} />
-            </g>
+            <button
+              key={id}
+              type="button"
+              className={`house-room ${isHere ? "here" : ""} ${legal ? "legal" : ""} ${fog ? "fog" : "revealed"} ${locked ? "locked" : ""}`}
+              style={{
+                left: `${rect.left}%`,
+                top: `${rect.top}%`,
+                width: `${rect.width}%`,
+                height: `${rect.height}%`,
+                backgroundImage: fog ? undefined : `url(${import.meta.env.BASE_URL}scenes/${id}.jpg)`,
+              }}
+              aria-pressed={isHere}
+              onClick={() => { if (legal) onMove(id); else if (!isHere) onExplain(id); }}
+            >
+              <span className="house-room-shade" />
+              <span className="house-room-label">
+                <b>{name}</b>
+                {def.location && <small>{zh ? "迷雾" : "Shroud"} {def.location.shroud}</small>}
+              </span>
+              <span className="house-room-badges">
+                {place?.inPlay && place.clues > 0 && <GameToken kind="clue" count={place.clues} lang={lang} density="small" />}
+                {enemies.length > 0 && <em className="mm-enemy">{zh ? `敌人 ${enemies.length}` : `Enemies ${enemies.length}`}</em>}
+              </span>
+              {isHere && player && <span className="house-token" title={zh ? mustCard(player.id).name.zh : mustCard(player.id).name.en} style={{ backgroundImage: `url(${import.meta.env.BASE_URL}illustrations/${player.id}.jpg)` }} />}
+              {fog && <span className="house-fog-mark">{!place?.inPlay ? (zh ? "尚未入场" : "Not in play") : (zh ? "未揭示" : "Unrevealed")}</span>}
+            </button>
           );
         })}
-      </svg>
-      <div className="map">
-        {game.layout.map((row, index) => (
-          <div className="map-row" key={index}>
-            {row.map((id) => id ? (
-              <LocationTile
-                key={id}
-                id={id}
-                game={game}
-                lang={lang}
-                legal={actions.some((action) => action.command.type === "move" && action.command.locationId === id)}
-                here={id === here}
-                onMove={() => onMove(id)}
-                onExplain={() => onExplain(id)}
-              />
-            ) : <div key={`${index}-gap`} />)}
-          </div>
-        ))}
       </div>
       {note && <p className="map-note" role="status">{note}</p>}
-      <p className="map-hint">{zh ? "金线是可走的连接。点相邻且已开启的房间即可移动。" : "Gold lines are connections. Click an open adjacent room to move."}</p>
-    </div>
-  );
-}
-
-function LocationTile({
-  id,
-  game,
-  lang,
-  legal,
-  here,
-  onMove,
-  onExplain,
-}: {
-  id: string;
-  game: GameState;
-  lang: LangMode;
-  legal: boolean;
-  here: boolean;
-  onMove: () => void;
-  onExplain: () => void;
-}) {
-  const zh = lang === "zh";
-  const place = game.locations[id];
-  const enemies = enemiesAt(game, id);
-  const fog = !place?.revealed;
-  const locked = !place?.inPlay || (!!mustCard(id).location?.blockedUntilRevealed && !place?.revealed);
-  return (
-    <button
-      type="button"
-      className={`location-card ${here ? "is-selected" : ""} ${legal ? "legal" : ""} ${fog ? "is-fog" : "is-revealed"} ${locked ? "is-locked" : ""}`}
-      aria-pressed={here}
-      onClick={() => { if (legal) onMove(); else if (!here) onExplain(); }}
-    >
-      {here && <span className="check">✓</span>}
-      <GameCard defId={id} lang={lang} size="map-mini" />
-      <span className="tile-note">
-        {!place?.inPlay && (zh ? "尚未入场" : "Not in play")}
-        {place?.inPlay && !place.revealed && (zh ? "未揭示" : "Unrevealed")}
-        {place?.inPlay && <GameToken kind="clue" count={place.clues} lang={lang} density="small" />}
-        {enemies.length > 0 && <em className="mm-enemy">{zh ? `敌人 ${enemies.length}` : `Enemies ${enemies.length}`}</em>}
-      </span>
-    </button>
-  );
-}
-
-export function MoveMapModal({
-  game,
-  here,
-  lang,
-  actions,
-  investigatorId,
-  onCancel,
-  onArrive,
-}: {
-  game: GameState;
-  here: string;
-  lang: LangMode;
-  actions: LegalAction[];
-  investigatorId: string;
-  onCancel: () => void;
-  onArrive: (id: string) => void;
-}) {
-  const zh = lang === "zh";
-  const legal = new Set(legalMoveIds(actions));
-  const links = mapLinks(game);
-  const [trip, setTrip] = useState<string | null>(null);
-  const [progress, setProgress] = useState(0);
-  const sent = useRef(false);
-  const arriveRef = useRef(onArrive);
-  arriveRef.current = onArrive;
-  const rooms = game.layout.flat().filter(Boolean);
-
-  useEffect(() => {
-    if (!trip) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) {
-      if (!sent.current) {
-        sent.current = true;
-        arriveRef.current(trip);
-      }
-      return;
-    }
-    const start = performance.now();
-    const duration = 1200;
-    let frame = 0;
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / duration);
-      setProgress(t);
-      if (t < 1) {
-        frame = requestAnimationFrame(tick);
-        return;
-      }
-      if (!sent.current) {
-        sent.current = true;
-        arriveRef.current(trip);
-      }
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [trip]);
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !trip) onCancel();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onCancel, trip]);
-
-  const origin = layoutCell(game.layout, here);
-  const destination = layoutCell(game.layout, trip ?? here);
-  const point = origin && destination ? travelPoint(origin, destination, trip ? progress : 0) : origin;
-  const bob = trip && progress > 0 && progress < 1 ? Math.sin(progress * Math.PI * 4) * -6 : 0;
-
-  return (
-    <div className="move-map-overlay" onClick={() => { if (!trip) onCancel(); }}>
-      <div className="move-map" role="dialog" aria-modal="true" aria-label={zh ? "移动" : "Move"} onClick={(event) => event.stopPropagation()}>
-        <header className="move-map-head">
-          <div>
-            <div className="kicker">{zh ? "移动" : "Move"}</div>
-            <h2>{zh ? "选择相连的地点" : "Choose a connected location"}</h2>
-          </div>
-          <button type="button" className="move-map-cancel" disabled={!!trip} onClick={onCancel}>{zh ? "取消" : "Cancel"}</button>
-        </header>
-        <p className="move-map-hint">{zh ? "只能走到相连并且已经可以进入的地点。取消不会花费行动。" : "You can only walk to a connected location you can enter. Cancel spends nothing."}</p>
-        <div className="move-board">
-          <svg className="move-links" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            {links.map(([a, b]) => {
-              const from = layoutCell(game.layout, a);
-              const to = layoutCell(game.layout, b);
-              if (!from || !to) return null;
-              const active = trip && ((a === here && b === trip) || (b === here && a === trip));
-              return <line key={`${a}-${b}`} className={active ? "is-path" : ""} x1={from.x} y1={from.y} x2={to.x} y2={to.y} />;
-            })}
-          </svg>
-          {rooms.map((id) => {
-            const cell = layoutCell(game.layout, id);
-            if (!cell) return null;
-            const place = game.locations[id];
-            const def = mustCard(id);
-            const name = zh ? def.name.zh : def.name.en;
-            const canGo = legal.has(id);
-            const current = id === here;
-            return (
-              <button
-                key={id}
-                type="button"
-                data-location={id}
-                className={`move-node ${current ? "here" : ""} ${canGo ? "legal" : "dim"} ${place?.inPlay ? "in" : "out"}`}
-                style={{ left: `${cell.x}%`, top: `${cell.y}%` }}
-                disabled={!canGo || !!trip}
-                aria-current={current ? "true" : undefined}
-                onClick={() => { if (canGo && !trip) setTrip(id); }}
-              >
-                <ArtCrop code={id} alt="" />
-                <strong>{name}</strong>
-                <span>
-                  {current && (zh ? "你在这里" : "You are here")}
-                  {!current && canGo && (zh ? "可以前往" : "Can go")}
-                  {!current && !canGo && (place?.inPlay ? (zh ? "不能去" : "Can't go") : (zh ? "尚未入场" : "Not in play"))}
-                  {place?.inPlay ? ` · ${zh ? "线索" : "Clues"} ${place.clues}` : ""}
-                </span>
-              </button>
-            );
-          })}
-          {point && (
-            <span
-              className={`move-traveler ${trip ? "is-walking" : ""}`}
-              style={{ left: `${point.x}%`, top: `calc(${point.y}% + ${bob}px)` }}
-              aria-hidden="true"
-            >
-              <img src={publicPath(`/illustrations/${investigatorId}.jpg`)} alt="" />
-            </span>
-          )}
-        </div>
-        {trip && <p className="move-map-status" role="status">{zh ? "正在沿通道走过去…" : "Walking the passage…"}</p>}
-      </div>
+      <p className="map-hint">{zh ? "点发光的相邻房间即可移动。雾里是还没揭示的房间。" : "Click a glowing adjacent room to move. Fog hides unrevealed rooms."}</p>
     </div>
   );
 }

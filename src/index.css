@@ -3,14 +3,14 @@
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url("/arkham-horror-lcg/fonts/cinzel-700.ttf") format("truetype");
+  src: url("./fonts/cinzel-700.ttf") format("truetype");
 }
 @font-face {
   font-family: "Cinzel";
   font-style: normal;
   font-weight: 900;
   font-display: swap;
-  src: url("/arkham-horror-lcg/fonts/cinzel-900.ttf") format("truetype");
+  src: url("./fonts/cinzel-900.ttf") format("truetype");
 }
 :root {
   color-scheme: dark;
@@ -286,65 +286,6 @@ textarea { width: 100%; min-height: 120px; background: #120e16; border: 1px soli
   background: linear-gradient(to top, rgba(6, 4, 8, 0.78), rgba(6, 4, 8, 0.28));
 }
 .map-hint { position: relative; z-index: 1; margin: 0.2rem 0.3rem 0; color: var(--mist); font-size: 0.75rem; }
-.move-map-overlay {
-  position: fixed; inset: 0; z-index: 70; padding: 1.2rem;
-  display: grid; place-items: center;
-  background: rgba(6, 4, 8, 0.74);
-}
-.move-map {
-  width: min(1080px, 96vw);
-  height: min(760px, 90vh);
-  display: flex; flex-direction: column; gap: 0.45rem;
-  background: #16110e;
-  border: 1px solid var(--gold-dim);
-  border-radius: 18px;
-  padding: 0.9rem 1rem 0.8rem;
-  box-shadow: var(--shadow);
-}
-.move-map-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
-.move-map-head h2 { font-size: 1.7rem; }
-.move-map-hint, .move-map-status { margin: 0; color: var(--mist); font-size: 0.88rem; }
-.move-map-cancel:disabled { opacity: 0.45; cursor: default; }
-.move-board { position: relative; flex: 1; min-height: 420px; }
-.move-links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.move-links line { stroke: rgba(224, 194, 122, 0.55); stroke-width: 1.1; stroke-linecap: round; }
-.move-links line.is-path { stroke: #f0d48a; stroke-width: 1.8; }
-.move-node {
-  position: absolute;
-  width: min(220px, 30%);
-  min-height: 148px;
-  transform: translate(-50%, -50%);
-  display: grid;
-  justify-items: center;
-  gap: 0.2rem;
-  padding: 0.45rem 0.4rem 0.5rem;
-  border-radius: 14px;
-  border: 1px solid rgba(224, 194, 122, 0.38);
-  background: rgba(12, 8, 12, 0.82);
-  text-align: center;
-  z-index: 1;
-}
-.move-node img { width: 100%; height: 72px; object-fit: cover; object-position: center; border-radius: 8px; }
-.move-node strong { font-size: 1rem; line-height: 1.15; }
-.move-node span { font-size: 0.75rem; color: var(--mist); }
-.move-node.here { outline: 2px solid var(--gold); box-shadow: 0 0 0 6px rgba(240, 212, 138, 0.16); }
-.move-node.legal { box-shadow: inset 0 0 0 2px rgba(143, 206, 154, 0.9); }
-.move-node.dim { opacity: 0.42; filter: grayscale(0.35); }
-.move-node:disabled { cursor: default; }
-.move-traveler {
-  position: absolute;
-  width: 58px; height: 58px;
-  margin-left: -29px; margin-top: -78px;
-  border-radius: 50%;
-  overflow: hidden;
-  border: 2px solid var(--gold);
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.45);
-  z-index: 4;
-  pointer-events: none;
-  background: #140e0c;
-}
-.move-traveler img { width: 100%; height: 100%; object-fit: cover; object-position: center 18%; display: block; }
-.move-traveler.is-walking { box-shadow: 0 12px 18px rgba(0, 0, 0, 0.5), 0 0 0 6px rgba(240, 212, 138, 0.2); }
 @keyframes sceneLeave { to { transform: translate3d(calc(var(--dx) * 18%), calc(var(--dy) * 14%), 0) scale(1.12); opacity: 0.2; } }
 @keyframes sceneEnter { from { transform: scale(1.12) translate(calc(var(--px) * -12px), calc(var(--py) * -8px)); opacity: 0.35; } to { transform: scale(1.06) translate(calc(var(--px) * -12px), calc(var(--py) * -8px)); opacity: 1; } }
 @keyframes fog { from { transform: translateX(-8%); } to { transform: translateX(18%); } }
@@ -404,7 +345,6 @@ textarea { width: 100%; min-height: 120px; background: #120e16; border: 1px soli
 .equip-actions button { border-radius: 10px; padding: 0.3rem 0.55rem; font-size: 0.82rem; }
 .equip-actions button:disabled { opacity: 0.4; cursor: not-allowed; }
 .board { position: relative; grid-column: 2; grid-row: 1; display: flex; flex-direction: column; gap: 0.55rem; min-height: 0; }
-.table.map-mode .map-wrap { background: rgba(8, 14, 12, 0.9); border-radius: 16px; padding: 0.4rem; }
 .map-wrap { position: relative; flex: 1; min-height: 0; display: flex; }
 .map { flex: 1; height: 100%; min-height: 0; display: grid; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 0.35rem; position: relative; z-index: 1; }
 .map-row { min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.45rem; align-items: stretch; justify-items: center; }
@@ -1002,4 +942,73 @@ button.story-summary em { grid-column: 2; grid-row: 3; font-style: normal; color
   .table { grid-template-rows: auto; }
   .investigator-panel, .board, .side, .hand-wrap { grid-column: 1; grid-row: auto; }
   .map-row { grid-template-columns: 1fr; }
+}
+
+/* House cross-section map: rooms are the location scene art itself.
+   --house-slice and --house-backdrop are set from BASE_URL so Pages and local dev share one CSS file. */
+.house-map { flex-direction: column; background: var(--house-backdrop) center / cover no-repeat; }
+.house-slice {
+  position: relative; flex: 1; min-height: 0; width: 100%;
+  background: var(--house-slice) center / contain no-repeat;
+}
+.house-room {
+  position: absolute; padding: 0; border: 0; cursor: pointer; overflow: hidden;
+  background-size: cover; background-position: center; background-color: rgba(10, 12, 14, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(231, 197, 106, 0.18), inset 0 0 24px rgba(0,0,0,0.55);
+  color: #f3e9cf; text-align: left;
+}
+.house-room-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.08), rgba(0,0,0,0.42)); }
+.house-room.fog { background: rgba(8, 10, 14, 0.88); }
+.house-room.locked { filter: grayscale(0.5) brightness(0.75); }
+.house-room.here { box-shadow: inset 0 0 0 2px var(--gold, #e7c56a), inset 0 0 24px rgba(0,0,0,0.4); }
+.house-room.legal { box-shadow: inset 0 0 0 2px #8fce9a, inset 0 0 28px rgba(143, 206, 154, 0.35); }
+.house-room.legal:hover { filter: brightness(1.18); }
+.house-room-label { position: absolute; left: 0.4rem; bottom: 0.35rem; display: flex; flex-direction: column; text-shadow: 0 1px 3px #000; }
+.house-room-label b { font-size: 0.95rem; letter-spacing: 0.04em; }
+.house-room-label small { font-size: 0.68rem; opacity: 0.85; }
+.house-room-badges { position: absolute; right: 0.4rem; bottom: 0.35rem; display: flex; gap: 0.3rem; align-items: center; }
+.house-token {
+  position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%);
+  width: 1.7rem; height: 1.7rem; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffe9a8, #c9a227 70%);
+  color: #241a05; font-weight: 700; display: grid; place-items: center;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.6), 0 0 0 2px rgba(0,0,0,0.35);
+}
+.house-fog-mark { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 0.8rem; letter-spacing: 0.2em; opacity: 0.75; text-shadow: 0 1px 3px #000; }
+.minimap-slice { position: relative; width: 100%; aspect-ratio: 3 / 2; background: var(--house-slice) center / cover no-repeat; border-radius: 8px; overflow: hidden; }
+.minimap-room {
+  position: absolute; padding: 0.1rem; border: 0; cursor: pointer; overflow: hidden;
+  background: rgba(224, 194, 122, 0.14); color: #f3e9cf; font-size: 0.62rem; text-align: center;
+  box-shadow: inset 0 0 0 1px rgba(231, 197, 106, 0.25);
+}
+.minimap-room.here { background: rgba(224, 194, 122, 0.42); box-shadow: inset 0 0 0 2px var(--gold, #e7c56a); }
+.minimap-room.fog { background: rgba(8, 8, 12, 0.62); }
+.minimap-room b { font-weight: 600; text-shadow: 0 1px 2px #000; }
+.house-room, .minimap-room { border-radius: 2px; }
+.house-room.fog { background: rgba(8, 10, 14, 0.74); }
+
+/* Fullscreen house map popup. */
+.house-map {
+  position: fixed; inset: 0; z-index: 80; padding: 1rem;
+  background: var(--house-backdrop) center / cover no-repeat;
+}
+.house-map::before { content: ""; position: absolute; inset: 0; background: rgba(4, 6, 8, 0.55); }
+.house-map .house-slice { position: relative; z-index: 1; }
+.house-map .map-note, .house-map .map-hint { position: relative; z-index: 1; text-align: center; }
+.house-map-close {
+  position: absolute; top: 1rem; right: 1rem; z-index: 2;
+  padding: 0.45rem 1rem; border-radius: 999px; font-size: 0.9rem;
+  background: rgba(10, 12, 14, 0.85); color: #f3e9cf; border: 1px solid rgba(231, 197, 106, 0.5);
+  cursor: pointer;
+}
+.house-map-close:hover { background: rgba(40, 34, 18, 0.9); }
+
+/* Fog rooms show the house structure; Cthulhu backdrop; hero portrait token. */
+.house-map { background: var(--house-backdrop) center / cover no-repeat; }
+.house-room.fog { background: rgba(8, 10, 14, 0.22); }
+.house-room.fog .house-room-shade { background: linear-gradient(180deg, rgba(0,0,0,0.05), rgba(0,0,0,0.3)); }
+.minimap-room.fog { background: rgba(8, 8, 12, 0.3); }
+.house-token {
+  width: 2.4rem; height: 2.4rem; background-size: cover; background-position: center top;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.7), 0 0 0 2px var(--gold, #e7c56a);
 }

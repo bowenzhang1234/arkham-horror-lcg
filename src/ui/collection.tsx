@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { collection, deckAllows, validateDeck, type SlotLine } from "../engine/deck.ts";
 import type { CardDef, Faction, LangMode, L10n } from "../engine/model.ts";
 import { allCards, allDecks, mustCard } from "../engine/registry.ts";
-import { publicPath } from "../basePath.ts";
 import type { LibraryFile } from "./library.ts";
 import { GameCard } from "./gamecard.tsx";
 
@@ -170,7 +169,7 @@ export function DeckPicker({ lang, investigatorId, library, onLibrary, onSlots }
       <div className="pile-grid compact">
         {draft.map((line) => (
           <button key={line.id} className="pile-card mini" onClick={() => change(line.id, -1)} disabled={selected === "starter"}>
-            <img src={publicPath(`/illustrations/${line.id}.jpg`)} alt="" />
+            <img src={`${import.meta.env.BASE_URL}illustrations/${line.id}.jpg`} alt="" />
             <strong>{zh ? mustCard(line.id).name.zh : mustCard(line.id).name.en} ×{line.count}</strong>
           </button>
         ))}

@@ -65,7 +65,7 @@ export function toCardView(def: CardDef, lang: CardLang, extra: {
     weakness: !!def.basicWeakness || (def.type === "treachery" && !def.encounterSet),
     encounter: def.faction === "mythos" || !!def.encounterSet || ["enemy", "agenda", "act", "location", "scenario"].includes(def.type),
     unique: def.unique,
-    art: def.type === "scenario" ? "/illustrations/01111.jpg" : `/illustrations/${def.id}.jpg`,
+    art: def.type === "scenario" ? `${import.meta.env.BASE_URL}illustrations/01111.jpg` : `${import.meta.env.BASE_URL}illustrations/${def.id}.jpg`,
   };
 }
 

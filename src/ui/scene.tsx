@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import type { GameState } from "../engine/model.ts";
-import { publicPath } from "../basePath.ts";
 import { ArtCrop } from "./art.tsx";
 
 function ScenePlate({ code, back, className }: { code: string; back: boolean; className: string }) {
@@ -8,7 +7,7 @@ function ScenePlate({ code, back, className }: { code: string; back: boolean; cl
   // Fall back to the illustration crop, never the full printed card scan:
   // stretching the scan would put card text on screen as "scenery".
   if (failed) return <ArtCrop code={code} alt="" className={className} />;
-  return <img className={className} alt="" decoding="async" src={publicPath(`/scenes/${code}${back ? "b" : ""}.jpg`)} onError={() => setFailed(true)} />;
+  return <img className={className} alt="" decoding="async" src={`${import.meta.env.BASE_URL}scenes/${code}${back ? "b" : ""}.jpg`} onError={() => setFailed(true)} />;
 }
 
 export function layoutPos(layout: string[][], id: string): { c: number; r: number } | null {

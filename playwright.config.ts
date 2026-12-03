@@ -4,12 +4,12 @@ export default defineConfig({
   testDir: "tests",
   testMatch: "*.spec.ts",
   use: {
-    baseURL: "http://127.0.0.1:47231/arkham-horror-lcg/",
+    baseURL: "http://127.0.0.1:47231/",
     channel: "chrome",
   },
   webServer: {
     command: "npm run dev",
-    url: "http://127.0.0.1:47231/arkham-horror-lcg/",
+    url: "http://127.0.0.1:47231/",
     reuseExistingServer: true,
   },
 });

@@ -1,5 +1,4 @@
 import { useId } from "react";
-import { publicPath } from "../../basePath.ts";
 import { useIconDensity } from "./density.tsx";
 import { ICON_THEMES, type IconId } from "./themes.ts";
 
@@ -271,10 +270,10 @@ const HUD_COINS = new Set<string>(HUD_COIN_FILES);
 
 function paintedSrc(file: string, density: IconDensity): string {
   if (HUD_COINS.has(file)) {
-    return publicPath(density === "detail" ? `/icons/realistic/${file}.webp` : `/icons/realistic/${file}_64.webp`);
+    return density === "detail" ? `${import.meta.env.BASE_URL}icons/realistic/${file}.webp` : `${import.meta.env.BASE_URL}icons/realistic/${file}_64.webp`;
   }
   const px = density === "detail" && PAINTED_HIRES.has(file) ? 256 : 64;
-  return publicPath(`/icons/realistic/${file}-${px}.webp`);
+  return `${import.meta.env.BASE_URL}icons/realistic/${file}-${px}.webp`;
 }
 
 function PaintedCoin({
