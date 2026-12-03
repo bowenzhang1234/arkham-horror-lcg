@@ -3,6 +3,7 @@ import type { CardInst, GameState, LangMode } from "../engine/model.ts";
 import { cardDef, enemiesAt, hasKeyword } from "../engine/query.ts";
 import { mustCard } from "../engine/registry.ts";
 import { ArtCrop } from "./art.tsx";
+import { CardPeek } from "./gamecard.tsx";
 import { LocationScene } from "./scene.tsx";
 import { GameToken } from "./tokens.tsx";
 
@@ -190,6 +191,7 @@ function EnemyChip({
   const fight = actions.find((action) => action.command.type === "fight" && action.command.enemyIid === enemy.iid);
   const evade = actions.find((action) => action.command.type === "evade" && action.command.enemyIid === enemy.iid);
   return (
+    <CardPeek defId={enemy.defId} lang={lang} exhausted={enemy.exhausted} damage={enemy.tokens.damage} horror={enemy.tokens.horror}>
     <article className="threat-chip">
       <ArtCrop code={enemy.defId} alt="" />
       <div>
@@ -202,6 +204,7 @@ function EnemyChip({
         </span>
       </div>
     </article>
+    </CardPeek>
   );
 }
 

@@ -1,3 +1,5 @@
+import { useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Card, type CardSize, type CardToken, type IconThemeName } from "../cards-ui/index.ts";
 import type { LangMode } from "../engine/model.ts";
 import { mustCard } from "../engine/registry.ts";
@@ -55,5 +57,41 @@ export function GameCard({
       theme={theme}
       state={{ exhausted, selected, unplayable, tokens }}
     />
+  );
+}
+
+/** Hover (and focus) shows the full card, including the rules text stored on the card. */
+export function CardPeek({
+  defId,
+  lang,
+  children,
+  exhausted,
+  damage,
+  horror,
+}: {
+  defId: string;
+  lang: LangMode;
+  children: ReactNode;
+  exhausted?: boolean;
+  damage?: number;
+  horror?: number;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span
+      className="card-peek"
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onFocus={() => setOpen(true)}
+      onBlur={() => setOpen(false)}
+    >
+      {children}
+      {open && createPortal(
+        <div className="ark-zoom-layer">
+          <GameCard defId={defId} lang={lang} size="zoom" exhausted={exhausted} damage={damage} horror={horror} />
+        </div>,
+        document.body,
+      )}
+    </span>
   );
 }
