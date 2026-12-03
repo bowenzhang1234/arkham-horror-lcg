@@ -7,14 +7,13 @@ import { apply, createGame, legalActions, type LegalAction } from "./engine/play
 import { applyResolution } from "./engine/progress.ts";
 import { actionProgress, cardDef } from "./engine/query.ts";
 import { getCampaign, mustCard } from "./engine/registry.ts";
-import { publicPath } from "./basePath.ts";
 import { traitLine } from "./ui/copy.ts";
 import { ArtCrop, CardImage } from "./ui/art.tsx";
 import { BagContents, ChaosDraw, SkillMath } from "./ui/chaos.tsx";
 import { DeckPicker, LibraryScreen } from "./ui/collection.tsx";
 import { loadLibrary, saveLibrary, type LibraryFile } from "./ui/library.ts";
 import { PileViewer, pileTop, playerDeckIds, type PileKind } from "./ui/piles.tsx";
-import { LocationPlay, MoveMapModal } from "./ui/locationStage.tsx";
+import { LocationPlay, MapBoard, moveBlockReason } from "./ui/locationStage.tsx";
 import { GothicCardBack } from "./ui/GothicCardBack.tsx";
 import { EngravedIcon } from "./cards-ui/icons/engraved.tsx";
 import { GameToken } from "./ui/tokens.tsx";
@@ -47,7 +46,7 @@ export default function App() {
   const [campaign, setCampaign] = useState<CampaignState | null>(null);
   const [scenarioStart, setScenarioStart] = useState<CampaignState | null>(null);
   const [game, setGame] = useState<GameState | null>(null);
-  const [rulesOpen] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
 
   useEffect(() => {
@@ -164,6 +163,7 @@ export default function App() {
           show={show}
           game={game}
           rulesOpen={rulesOpen}
+          onToggleRules={() => setRulesOpen((open) => !open)}
           picked={picked}
           setPicked={setPicked}
           onCommand={(command) => {
@@ -346,11 +346,12 @@ function Setup({ lang, library, onLibrary, slots, onSlots, onCancel, onStart }: 
   );
 }
 
-function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onContinue, onRestart }: {
+function Table({ lang, show, game, rulesOpen, onToggleRules, picked, setPicked, onCommand, onContinue, onRestart }: {
   lang: LangMode;
   show: (t: L10n) => string;
   game: GameState;
   rulesOpen: boolean;
+  onToggleRules: () => void;
   picked: string[];
   setPicked: (ids: string[]) => void;
   onCommand: (command: { type: string; ids?: string[]; id?: string; locationId?: string; enemyIid?: string; cardIid?: string; abilityIndex?: number; optionId?: string; assetIid?: string | null }) => void;
@@ -365,7 +366,7 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
   const [drag, setDrag] = useState<{ iid: string; x: number; y: number; sx: number; sy: number } | null>(null);
   const [bagOpen, setBagOpen] = useState(false);
   const [spend, setSpend] = useState(false);
-  const [mapOpen, setMapOpen] = useState(false);
+  const [showMap, setShowMap] = useState(false);
   const [moveNote, setMoveNote] = useState<string | null>(null);
   const [chromeSlot, setChromeSlot] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
@@ -418,12 +419,15 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
   useEffect(() => { setChoiceId(null); }, [game.pending?.id]);
   useEffect(() => { setMoveNote(null); }, [player.locationId]);
 
-  function arrive(id: string) {
+  function pickRoom(id: string) {
+    if (id === player.locationId) return;
     const move = actions.find((action) => action.command.type === "move" && action.command.locationId === id);
-    setMapOpen(false);
-    if (!move) return;
-    setMoveNote(null);
-    onCommand(move.command);
+    if (move) {
+      setMoveNote(null);
+      onCommand(move.command);
+      return;
+    }
+    setMoveNote(moveBlockReason(game, player.locationId, id, lang) ?? (lang === "en" ? "You cannot move there now." : "现在不能移动到那里。"));
   }
 
   function toggle(iid: string) {
@@ -431,11 +435,11 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
   }
 
   return (
-    <main className={`table scene-mode ${gear ? "gear-open" : ""}`}>
+    <main className={`table ${showMap ? "map-mode" : "scene-mode"} ${gear ? "gear-open" : ""}`}>
       <section className="panel investigator-panel">
         <div className="inv-head">
           <button className="portrait-button" onClick={() => setHeroFace("front")} aria-label={lang === "en" ? "View investigator" : "查看调查员"}>
-            <img src={publicPath(`/illustrations/${player.id}.jpg`)} alt="" />
+            <img src={`/illustrations/${player.id}.jpg`} alt="" />
           </button>
           <div>
             <h2>{lang === "en" ? mustCard(player.id).name.en : mustCard(player.id).name.zh}</h2>
@@ -475,14 +479,15 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
             <h2>{show(game.scenarioName)}</h2>
           </div>
           <strong>{phase}</strong>
-          <button aria-pressed={mapOpen} onClick={() => setMapOpen(true)}>{lang === "en" ? "Map" : "地图"}</button>
+          <button aria-pressed={showMap} onClick={() => setShowMap((open) => !open)}>{showMap ? (lang === "en" ? "Scene" : "场景") : (lang === "en" ? "Map" : "地图")}</button>
           <button onClick={() => setBagOpen(true)}>{lang === "en" ? "Chaos bag" : "混乱袋"}</button>
           <button onClick={() => setPile("deck")}>{lang === "en" ? "Deck" : "牌组"} {playerDeckIds(game, player.id).length}</button>
+          <button aria-pressed={rulesOpen} onClick={onToggleRules}>{lang === "en" ? "Hint" : "提示"}</button>
         </div>,
         chromeSlot,
       )}
       <section className="stage">
-        <div className="stage-view is-scene">
+        <div className={`stage-view ${showMap ? "is-map" : "is-scene"}`}>
           <LocationPlay
             game={game}
             locationId={player.locationId}
@@ -490,13 +495,11 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
             actions={actions}
             note={moveNote}
             onCommand={(action) => onCommand(action.command)}
-            onOpenMap={() => setMapOpen(true)}
+            onOpenMap={() => setShowMap(true)}
+            onPick={pickRoom}
           />
           <div className="action-bar" hidden={!!(game.skillTest && game.skillTest.step !== "commit") || !!game.pending || !!game.soak || !!game.resolution}>
-            {actions.some((action) => action.command.type === "move") && (
-              <button className="hot" onClick={() => setMapOpen(true)}>{lang === "en" ? "Move" : "移动"}</button>
-            )}
-            {actions.filter((action) => action.group !== "card" && action.command.type !== "endTurn" && action.command.type !== "move").map((action) => (
+            {actions.filter((action) => action.group !== "card" && action.command.type !== "endTurn").map((action) => (
               <button key={commandKey(action)} className={["investigate", "fight", "evade", "move", "advanceAct"].includes(action.command.type) ? "hot" : ""} onClick={() => onCommand(action.command.type === "mulligan" || action.command.type === "commit" ? { ...action.command, ids: picked } : action.command)}>
                 {action.command.type === "mulligan" || action.command.type === "commit"
                   ? (lang === "en" ? `Confirm (${picked.length})` : `确认 (${picked.length})`)
@@ -506,17 +509,6 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
           </div>
         </div>
       </section>
-      {mapOpen && (
-        <MoveMapModal
-          game={game}
-          here={player.locationId}
-          lang={lang}
-          actions={actions}
-          investigatorId={player.id}
-          onCancel={() => setMapOpen(false)}
-          onArrive={arrive}
-        />
-      )}
       <aside className="side">
         <StorySummary id={game.agenda[game.agendaIndex] ?? "01105"} kicker={lang === "en" ? "Agenda" : "密谋"} lang={lang} mark={{ kind: "doom", count: game.doom, threshold: mustCard(game.agenda[game.agendaIndex] ?? "01105").agendaDoom }} onOpen={setStory} />
         <StorySummary id={game.act[game.actIndex] ?? "01108"} kicker={lang === "en" ? "Act" : "场景"} lang={lang} mark={{ kind: "clue", count: Object.values(game.investigators).reduce((sum, inv) => sum + inv.clues, 0), threshold: mustCard(game.act[game.actIndex] ?? "01108").actClues }} onOpen={setStory} />
@@ -691,6 +683,18 @@ function Table({ lang, show, game, rulesOpen, picked, setPicked, onCommand, onCo
         />
       )}
       {zoom && <CardZoom code={zoom} lang={lang} onLeave={() => setZoom(null)} />}
+      {showMap && (
+        <MapBoard
+          game={game}
+          here={player.locationId}
+          lang={lang}
+          actions={actions}
+          note={moveNote}
+          onMove={pickRoom}
+          onExplain={pickRoom}
+          onClose={() => setShowMap(false)}
+        />
+      )}
     </main>
   );
 }
