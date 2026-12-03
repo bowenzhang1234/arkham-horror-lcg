@@ -439,7 +439,7 @@ function Table({ lang, show, game, rulesOpen, onToggleRules, picked, setPicked, 
       <section className="panel investigator-panel">
         <div className="inv-head">
           <button className="portrait-button" onClick={() => setHeroFace("front")} aria-label={lang === "en" ? "View investigator" : "查看调查员"}>
-            <img src={`/illustrations/${player.id}.jpg`} alt="" />
+            <img src={`${import.meta.env.BASE_URL}illustrations/${player.id}.jpg`} alt="" />
           </button>
           <div>
             <h2>{lang === "en" ? mustCard(player.id).name.en : mustCard(player.id).name.zh}</h2>

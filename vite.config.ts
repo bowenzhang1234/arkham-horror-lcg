@@ -5,7 +5,7 @@ import { defineConfig } from "vitest/config";
 const root = fileURLToPath(new URL(".", import.meta.url));
 
 export default defineConfig({
-  base: "/arkham-horror-lcg/",
+  base: process.env.VITE_BASE ?? "/",
   plugins: [react()],
   build: {
     rollupOptions: {

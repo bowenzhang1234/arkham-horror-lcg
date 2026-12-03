@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { publicPath } from "../basePath.ts";
 
 const EXTS = ["png", "jpg", "jpeg", "webp"];
 
@@ -8,13 +7,13 @@ export function cardSources(code: string, back = false): string[] {
   const stem = `${code}${back ? "b" : ""}`;
   const backs = back ? [`${code}b`, code] : [stem];
   return backs.flatMap((name) =>
-    ["/art-overrides/", "/cards/"].flatMap((dir) => EXTS.map((ext) => publicPath(`${dir}${name}.${ext}`))),
+    [`${import.meta.env.BASE_URL}art-overrides/`, `${import.meta.env.BASE_URL}cards/`].flatMap((dir) => EXTS.map((ext) => `${dir}${name}.${ext}`)),
   );
 }
 
 /** Illustration first, then the printed card, cropped by the caller with object-fit. */
 export function ArtCrop({ code, alt = "", className }: { code: string; alt?: string; className?: string }) {
-  const sources = [publicPath(`/illustrations/${code}.jpg`), ...cardSources(code)];
+  const sources = [`${import.meta.env.BASE_URL}illustrations/${code}.jpg`, ...cardSources(code)];
   const [index, setIndex] = useState(0);
   if (index >= sources.length) return <div className={`art-fallback ${className ?? ""}`} />;
   return (

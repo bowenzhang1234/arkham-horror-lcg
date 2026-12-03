@@ -327,7 +327,7 @@ export function MapBoard({
                 top: `${rect.top}%`,
                 width: `${rect.width}%`,
                 height: `${rect.height}%`,
-                backgroundImage: fog ? undefined : `url(/scenes/${id}.jpg)`,
+                backgroundImage: fog ? undefined : `url(${import.meta.env.BASE_URL}scenes/${id}.jpg)`,
               }}
               aria-pressed={isHere}
               onClick={() => { if (legal) onMove(id); else if (!isHere) onExplain(id); }}
@@ -341,7 +341,7 @@ export function MapBoard({
                 {place?.inPlay && place.clues > 0 && <GameToken kind="clue" count={place.clues} lang={lang} density="small" />}
                 {enemies.length > 0 && <em className="mm-enemy">{zh ? `敌人 ${enemies.length}` : `Enemies ${enemies.length}`}</em>}
               </span>
-              {isHere && player && <span className="house-token" title={zh ? mustCard(player.id).name.zh : mustCard(player.id).name.en} style={{ backgroundImage: `url(/illustrations/${player.id}.jpg)` }} />}
+              {isHere && player && <span className="house-token" title={zh ? mustCard(player.id).name.zh : mustCard(player.id).name.en} style={{ backgroundImage: `url(${import.meta.env.BASE_URL}illustrations/${player.id}.jpg)` }} />}
               {fog && <span className="house-fog-mark">{!place?.inPlay ? (zh ? "尚未入场" : "Not in play") : (zh ? "未揭示" : "Unrevealed")}</span>}
             </button>
           );
