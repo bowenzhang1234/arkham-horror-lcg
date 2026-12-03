@@ -20,6 +20,7 @@ import { GameToken } from "./ui/tokens.tsx";
 import { EndScreen } from "./ui/end.tsx";
 import { EquipmentScreen, LoadoutSummary } from "./ui/equipment.tsx";
 import { CardPeek, GameCard } from "./ui/gamecard.tsx";
+import { Picture, imageSet } from "./ui/picture.tsx";
 
 const SAVE_KEY = "notz-save-v1";
 const LANG_KEY = "notz-lang";
@@ -438,14 +439,14 @@ function Table({ lang, show, game, rulesOpen, onToggleRules, picked, setPicked, 
     <main
       className={`table ${showMap ? "map-mode" : "scene-mode"} ${gear ? "gear-open" : ""}`}
       style={{
-        ["--house-slice" as string]: `url(${import.meta.env.BASE_URL}scenes/house-slice.jpg)`,
-        ["--house-backdrop" as string]: `url(${import.meta.env.BASE_URL}scenes/house-cthulhu.jpg)`,
+        ["--house-slice" as string]: imageSet(`${import.meta.env.BASE_URL}scenes/house-slice.jpg`),
+        ["--house-backdrop" as string]: imageSet(`${import.meta.env.BASE_URL}scenes/house-cthulhu.jpg`),
       }}
     >
       <section className="panel investigator-panel">
         <div className="inv-head">
           <button className="portrait-button" onClick={() => setHeroFace("front")} aria-label={lang === "en" ? "View investigator" : "查看调查员"}>
-            <img src={`${import.meta.env.BASE_URL}illustrations/${player.id}.jpg`} alt="" />
+            <Picture src={`${import.meta.env.BASE_URL}illustrations/${player.id}.jpg`} alt="" priority="high" />
           </button>
           <div>
             <h2>{lang === "en" ? mustCard(player.id).name.en : mustCard(player.id).name.zh}</h2>

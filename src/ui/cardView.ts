@@ -2,6 +2,7 @@ import { orientationFor, type CardLang, type CardSkill, type CardView } from "..
 import type { CardDef } from "../engine/model.ts";
 import { mustCard } from "../engine/registry.ts";
 import { traitLine } from "./copy.ts";
+import { cardArtUrl } from "./picture.tsx";
 
 const TYPE_LABEL: Record<string, [string, string]> = {
   investigator: ["Investigator", "调查员"],
@@ -65,7 +66,7 @@ export function toCardView(def: CardDef, lang: CardLang, extra: {
     weakness: !!def.basicWeakness || (def.type === "treachery" && !def.encounterSet),
     encounter: def.faction === "mythos" || !!def.encounterSet || ["enemy", "agenda", "act", "location", "scenario"].includes(def.type),
     unique: def.unique,
-    art: def.type === "scenario" ? `${import.meta.env.BASE_URL}illustrations/01111.jpg` : `${import.meta.env.BASE_URL}illustrations/${def.id}.jpg`,
+    art: def.type === "scenario" ? cardArtUrl("01111") : cardArtUrl(def.id),
   };
 }
 

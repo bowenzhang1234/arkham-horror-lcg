@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Picture, cardArtUrl } from "./picture.tsx";
 
 const EXTS = ["png", "jpg", "jpeg", "webp"];
 
@@ -13,15 +14,16 @@ export function cardSources(code: string, back = false): string[] {
 
 /** Illustration first, then the printed card, cropped by the caller with object-fit. */
 export function ArtCrop({ code, alt = "", className }: { code: string; alt?: string; className?: string }) {
-  const sources = [`${import.meta.env.BASE_URL}illustrations/${code}.jpg`, ...cardSources(code)];
+  const sources = [cardArtUrl(code), ...cardSources(code)];
   const [index, setIndex] = useState(0);
   if (index >= sources.length) return <div className={`art-fallback ${className ?? ""}`} />;
   return (
-    <img
+    <Picture
       className={className}
       src={sources[index]}
       alt={alt}
-      draggable={false}
+      lazy
+      priority="low"
       onError={() => setIndex((value) => value + 1)}
     />
   );
@@ -42,12 +44,12 @@ export function CardImage({
   const [index, setIndex] = useState(0);
   if (index >= sources.length) return <div className={`art-fallback ${className ?? ""}`} />;
   return (
-    <img
+    <Picture
       className={className}
       src={sources[index]}
       alt={alt}
-      loading="lazy"
-      draggable={false}
+      lazy
+      priority="low"
       onError={() => setIndex((value) => value + 1)}
     />
   );
