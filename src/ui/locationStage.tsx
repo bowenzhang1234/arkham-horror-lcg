@@ -372,7 +372,6 @@ export function MapBoard({
               aria-pressed={isHere}
               onClick={() => { if (legal) onMove(id); else if (!isHere) onExplain(id); }}
             >
-              {!fog && <span className="house-room-art" style={{ backgroundImage: `url(${import.meta.env.BASE_URL}scenes/${id}.jpg)` }} />}
               <span className="house-room-label">
                 <b>{name}</b>
                 {def.location && <small>{zh ? "迷雾" : "Shroud"} {def.location.shroud}</small>}
