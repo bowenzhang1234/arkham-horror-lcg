@@ -4,6 +4,7 @@ import type { CardInst, GameState, LangMode } from "../engine/model.ts";
 import { cardDef, enemiesAt, hasKeyword } from "../engine/query.ts";
 import { mustCard } from "../engine/registry.ts";
 import { ArtCrop } from "./art.tsx";
+import { imageSet } from "./picture.tsx";
 import { CardPeek } from "./gamecard.tsx";
 import { LocationScene } from "./scene.tsx";
 import { GameToken } from "./tokens.tsx";
@@ -372,7 +373,7 @@ export function MapBoard({
               aria-pressed={isHere}
               onClick={() => { if (legal) onMove(id); else if (!isHere) onExplain(id); }}
             >
-              {!fog && <span className="house-room-art" style={{ backgroundImage: `url(${import.meta.env.BASE_URL}scenes/${id}.jpg)` }} />}
+              {!fog && <span className="house-room-art" style={{ backgroundImage: imageSet(`${import.meta.env.BASE_URL}scenes/${id}.jpg`) }} />}
               <span className="house-room-label">
                 <b>{name}</b>
                 {def.location && <small>{zh ? "迷雾" : "Shroud"} {def.location.shroud}</small>}
@@ -381,7 +382,7 @@ export function MapBoard({
                 {place?.inPlay && place.clues > 0 && <GameToken kind="clue" count={place.clues} lang={lang} density="small" />}
                 {enemies.length > 0 && <em className="mm-enemy">{zh ? `敌人 ${enemies.length}` : `Enemies ${enemies.length}`}</em>}
               </span>
-              {isHere && player && <span className="house-token" title={zh ? mustCard(player.id).name.zh : mustCard(player.id).name.en} style={{ backgroundImage: `url(${import.meta.env.BASE_URL}illustrations/${player.id}.jpg)` }} />}
+              {isHere && player && <span className="house-token" title={zh ? mustCard(player.id).name.zh : mustCard(player.id).name.en} style={{ backgroundImage: imageSet(`${import.meta.env.BASE_URL}illustrations/${player.id}.jpg`) }} />}
               {fog && <span className="house-fog-mark">{!place?.inPlay ? (zh ? "尚未入场" : "Not in play") : (zh ? "未揭示" : "Unrevealed")}</span>}
             </button>
           );

@@ -26,7 +26,7 @@ describe("card studio catalog", () => {
     const agnes = zh.find((card) => card.id === "01004");
     expect(agnes?.rules.includes("远古印记")).toBe(false);
     expect(agnes?.elder).toContain("恐惧");
-    expect(zh.find((card) => card.id === "01104")?.art).toBe("/illustrations/01111.jpg");
+    expect(zh.find((card) => card.id === "01104")?.art).toBe("/scenes/01111.jpg");
     expect(zh.find((card) => card.id === "01016")?.uses?.kind).toBe("ammo");
     expect(zh.find((card) => card.id === "01018")?.slots).toContain("ally");
   });

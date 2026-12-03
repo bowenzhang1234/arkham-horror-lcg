@@ -7,6 +7,7 @@ import { IconDensityProvider, IconThemeProvider } from "./icons/theme.tsx";
 import type { IconThemeName } from "./icons/themes.ts";
 import { orientationFor } from "./orientation.ts";
 import { publicPath } from "../basePath.ts";
+import { Picture } from "../ui/picture.tsx";
 import type { CardLang, CardSize, CardState, CardView } from "./types.ts";
 import "./card.css";
 
@@ -118,7 +119,7 @@ function Portrait({ card, lang, compact, tiny }: { card: CardView; lang: CardLan
         {!tiny && <em className="ark-type">{card.typeLabel}</em>}
       </div>
       <div className="ark-art">
-        {card.art ? <img src={publicPath(card.art)} alt="" /> : <span className="ark-art-empty" />}
+        {card.art ? <Picture src={publicPath(card.art)} alt="" lazy priority="low" /> : <span className="ark-art-empty" />}
         <span className="ark-vignette" />
       </div>
       {!tiny && card.traits && <p className="ark-traits">{card.traits}</p>}
@@ -137,7 +138,7 @@ function Landscape({ card, lang, compact, tiny }: { card: CardView; lang: CardLa
   return (
     <div className={`ark-split ${artFirst ? "art-first" : "art-second"}`}>
       <div className="ark-art">
-        {card.art ? <img src={publicPath(card.art)} alt="" /> : <span className="ark-art-empty" />}
+        {card.art ? <Picture src={publicPath(card.art)} alt="" lazy priority="low" /> : <span className="ark-art-empty" />}
         <span className="ark-vignette" />
       </div>
       <div className={`ark-side ${compact && card.type === "investigator" ? "ark-hero-side" : ""}`}>

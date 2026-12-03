@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import type { GameState } from "../engine/model.ts";
 import { ArtCrop } from "./art.tsx";
+import { Picture, warmImage } from "./picture.tsx";
 
 function ScenePlate({ code, back, className }: { code: string; back: boolean; className: string }) {
   const [failed, setFailed] = useState(false);
   // Fall back to the illustration crop, never the full printed card scan:
   // stretching the scan would put card text on screen as "scenery".
   if (failed) return <ArtCrop code={code} alt="" className={className} />;
-  return <img className={className} alt="" decoding="async" src={`${import.meta.env.BASE_URL}scenes/${code}${back ? "b" : ""}.jpg`} onError={() => setFailed(true)} />;
+  const src = `${import.meta.env.BASE_URL}scenes/${code}${back ? "b" : ""}.jpg`;
+  return <Picture className={className} alt="" src={src} priority="high" onError={() => setFailed(true)} />;
 }
 
 export function layoutPos(layout: string[][], id: string): { c: number; r: number } | null {
@@ -52,6 +54,11 @@ export function LocationScene({
       window.clearTimeout(done);
     };
   }, [locationId, game.layout]);
+
+  useEffect(() => {
+    const base = import.meta.env.BASE_URL;
+    warmImage(`${base}scenes/house-slice.webp`);
+  }, []);
 
   useEffect(() => {
     const node = root.current;

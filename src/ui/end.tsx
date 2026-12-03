@@ -1,4 +1,5 @@
 import type { GameState, LangMode } from "../engine/model.ts";
+import { Picture } from "./picture.tsx";
 
 export function EndScreen({
   game,
@@ -37,7 +38,7 @@ export function EndScreen({
 
   return (
     <div className="end-screen">
-      <img className="end-art" src={`${import.meta.env.BASE_URL}scenes/${place}.jpg`} alt="" />
+      <Picture className="end-art" src={`${import.meta.env.BASE_URL}scenes/${place}.jpg`} alt="" priority="high" />
       <div className="end-veil" />
       <div className="end-card">
         <div className="kicker">{zh ? game.scenarioName.zh : game.scenarioName.en}</div>
