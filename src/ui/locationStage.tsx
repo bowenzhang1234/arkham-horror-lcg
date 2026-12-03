@@ -218,10 +218,10 @@ type Rect = { left: number; top: number; width: number; height: number; clip?: s
 const SLICE_ASPECT = 1920 / 1280;
 const HOUSE_RECTS: Record<string, Rect> = {
   attic: { left: 32, top: 21, width: 36, height: 19.2, clip: "polygon(50% 0%, 0% 100%, 100% 100%)" },
-  left: { left: 20.8, top: 44.2, width: 20.2, height: 27.8 },
-  mid: { left: 45.2, top: 44.8, width: 10.6, height: 27.2 },
-  right: { left: 59.6, top: 44.2, width: 19.2, height: 27.8 },
-  cellar: { left: 47.6, top: 79.4, width: 6.8, height: 7.6 },
+  left: { left: 20.4, top: 43.4, width: 21.4, height: 33.6 },
+  mid: { left: 44.6, top: 44.2, width: 11.8, height: 29.6 },
+  right: { left: 59, top: 43.4, width: 21.6, height: 32 },
+  cellar: { left: 47.4, top: 79.2, width: 7.2, height: 8 },
 };
 
 type CoverFrame = { left: number; top: number; width: number; height: number };
@@ -372,6 +372,7 @@ export function MapBoard({
               aria-pressed={isHere}
               onClick={() => { if (legal) onMove(id); else if (!isHere) onExplain(id); }}
             >
+              {!fog && <span className="house-room-art" style={{ backgroundImage: `url(${import.meta.env.BASE_URL}scenes/${id}.jpg)` }} />}
               <span className="house-room-label">
                 <b>{name}</b>
                 {def.location && <small>{zh ? "迷雾" : "Shroud"} {def.location.shroud}</small>}

@@ -944,13 +944,13 @@ button.story-summary em { grid-column: 2; grid-row: 3; font-style: normal; color
   .map-row { grid-template-columns: 1fr; }
 }
 
-/* House cross-section: the slice painting is the whole map. Rooms are invisible hit targets.
-   --house-slice and --house-backdrop come from BASE_URL. */
-.house-map { background: var(--house-backdrop) center / cover no-repeat; }
+/* One painting: house-slice.jpg already includes the night sky. Room photos fill the openings only.
+   --house-slice comes from BASE_URL. */
+.house-map,
 .house-slice {
-  position: absolute; inset: 0;
   background: var(--house-slice) center / cover no-repeat;
 }
+.house-slice { position: absolute; inset: 0; }
 button.house-room,
 button.house-room:hover,
 button.minimap-room,
@@ -960,6 +960,18 @@ button.minimap-room:hover {
   transform: none; color: #f3e9cf;
 }
 .house-room { text-align: left; }
+.house-room-art {
+  position: absolute; inset: 0; pointer-events: none;
+  background-size: cover; background-position: center;
+  -webkit-mask-image:
+    linear-gradient(to right, transparent, #000 3%, #000 96%, transparent),
+    linear-gradient(to bottom, transparent, #000 4%, #000 88%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent, #000 3%, #000 96%, transparent),
+    linear-gradient(to bottom, transparent, #000 4%, #000 88%, transparent);
+  mask-composite: intersect;
+}
 .house-room-label { position: absolute; left: 0.45rem; bottom: 0.35rem; display: flex; flex-direction: column; text-shadow: 0 1px 2px #000, 0 0 6px #000; pointer-events: none; }
 .house-room-label b { font-size: 0.95rem; letter-spacing: 0.04em; }
 .house-room-label small { font-size: 0.68rem; opacity: 0.9; }
@@ -989,7 +1001,7 @@ button.minimap-room:hover {
 /* Fullscreen house map popup. */
 .house-map {
   position: fixed; inset: 0; z-index: 80; padding: 0;
-  background: var(--house-backdrop) center / cover no-repeat;
+  background: var(--house-slice) center / cover no-repeat;
 }
 .house-map .map-note, .house-map .map-hint {
   position: absolute; left: 0; right: 0; bottom: 0.55rem; z-index: 2; margin: 0;
