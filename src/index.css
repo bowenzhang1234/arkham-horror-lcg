@@ -3,14 +3,14 @@
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url("/fonts/cinzel-700.ttf") format("truetype");
+  src: url("./fonts/cinzel-700.ttf") format("truetype");
 }
 @font-face {
   font-family: "Cinzel";
   font-style: normal;
   font-weight: 900;
   font-display: swap;
-  src: url("/fonts/cinzel-900.ttf") format("truetype");
+  src: url("./fonts/cinzel-900.ttf") format("truetype");
 }
 :root {
   color-scheme: dark;
@@ -345,7 +345,6 @@ textarea { width: 100%; min-height: 120px; background: #120e16; border: 1px soli
 .equip-actions button { border-radius: 10px; padding: 0.3rem 0.55rem; font-size: 0.82rem; }
 .equip-actions button:disabled { opacity: 0.4; cursor: not-allowed; }
 .board { position: relative; grid-column: 2; grid-row: 1; display: flex; flex-direction: column; gap: 0.55rem; min-height: 0; }
-.table.map-mode .map-wrap { background: rgba(8, 14, 12, 0.9); border-radius: 16px; padding: 0.4rem; }
 .map-wrap { position: relative; flex: 1; min-height: 0; display: flex; }
 .map { flex: 1; height: 100%; min-height: 0; display: grid; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 0.35rem; position: relative; z-index: 1; }
 .map-row { min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.45rem; align-items: stretch; justify-items: center; }
@@ -945,11 +944,12 @@ button.story-summary em { grid-column: 2; grid-row: 3; font-style: normal; color
   .map-row { grid-template-columns: 1fr; }
 }
 
-/* House cross-section map: rooms are the location scene art itself. */
-.house-map { flex-direction: column; background: url(/scenes/house-night.jpg) center / cover no-repeat; }
+/* House cross-section map: rooms are the location scene art itself.
+   --house-slice and --house-backdrop are set from BASE_URL so Pages and local dev share one CSS file. */
+.house-map { flex-direction: column; background: var(--house-backdrop) center / cover no-repeat; }
 .house-slice {
   position: relative; flex: 1; min-height: 0; width: 100%;
-  background: url(/scenes/house-slice.jpg) center / contain no-repeat;
+  background: var(--house-slice) center / contain no-repeat;
 }
 .house-room {
   position: absolute; padding: 0; border: 0; cursor: pointer; overflow: hidden;
@@ -975,7 +975,7 @@ button.story-summary em { grid-column: 2; grid-row: 3; font-style: normal; color
   box-shadow: 0 2px 8px rgba(0,0,0,0.6), 0 0 0 2px rgba(0,0,0,0.35);
 }
 .house-fog-mark { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 0.8rem; letter-spacing: 0.2em; opacity: 0.75; text-shadow: 0 1px 3px #000; }
-.minimap-slice { position: relative; width: 100%; aspect-ratio: 3 / 2; background: url(/scenes/house-slice.jpg) center / cover no-repeat; border-radius: 8px; overflow: hidden; }
+.minimap-slice { position: relative; width: 100%; aspect-ratio: 3 / 2; background: var(--house-slice) center / cover no-repeat; border-radius: 8px; overflow: hidden; }
 .minimap-room {
   position: absolute; padding: 0.1rem; border: 0; cursor: pointer; overflow: hidden;
   background: rgba(224, 194, 122, 0.14); color: #f3e9cf; font-size: 0.62rem; text-align: center;
@@ -990,7 +990,7 @@ button.story-summary em { grid-column: 2; grid-row: 3; font-style: normal; color
 /* Fullscreen house map popup. */
 .house-map {
   position: fixed; inset: 0; z-index: 80; padding: 1rem;
-  background: url(/scenes/house-night.jpg) center / cover no-repeat;
+  background: var(--house-backdrop) center / cover no-repeat;
 }
 .house-map::before { content: ""; position: absolute; inset: 0; background: rgba(4, 6, 8, 0.55); }
 .house-map .house-slice { position: relative; z-index: 1; }
@@ -1004,7 +1004,7 @@ button.story-summary em { grid-column: 2; grid-row: 3; font-style: normal; color
 .house-map-close:hover { background: rgba(40, 34, 18, 0.9); }
 
 /* Fog rooms show the house structure; Cthulhu backdrop; hero portrait token. */
-.house-map { background: url(/scenes/house-cthulhu.jpg) center / cover no-repeat; }
+.house-map { background: var(--house-backdrop) center / cover no-repeat; }
 .house-room.fog { background: rgba(8, 10, 14, 0.22); }
 .house-room.fog .house-room-shade { background: linear-gradient(180deg, rgba(0,0,0,0.05), rgba(0,0,0,0.3)); }
 .minimap-room.fog { background: rgba(8, 8, 12, 0.3); }

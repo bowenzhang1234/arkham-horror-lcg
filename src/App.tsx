@@ -435,7 +435,13 @@ function Table({ lang, show, game, rulesOpen, onToggleRules, picked, setPicked, 
   }
 
   return (
-    <main className={`table ${showMap ? "map-mode" : "scene-mode"} ${gear ? "gear-open" : ""}`}>
+    <main
+      className={`table ${showMap ? "map-mode" : "scene-mode"} ${gear ? "gear-open" : ""}`}
+      style={{
+        ["--house-slice" as string]: `url(${import.meta.env.BASE_URL}scenes/house-slice.jpg)`,
+        ["--house-backdrop" as string]: `url(${import.meta.env.BASE_URL}scenes/house-cthulhu.jpg)`,
+      }}
+    >
       <section className="panel investigator-panel">
         <div className="inv-head">
           <button className="portrait-button" onClick={() => setHeroFace("front")} aria-label={lang === "en" ? "View investigator" : "查看调查员"}>

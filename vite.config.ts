@@ -5,6 +5,7 @@ import { defineConfig } from "vitest/config";
 const root = fileURLToPath(new URL(".", import.meta.url));
 
 export default defineConfig({
+  // Pages sets VITE_BASE=/arkham-horror-lcg/. Local dev and tests leave it unset and stay at /.
   base: process.env.VITE_BASE ?? "/",
   plugins: [react()],
   build: {

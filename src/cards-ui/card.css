@@ -3,7 +3,7 @@
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url("/arkham-horror-lcg/fonts/cinzel-700.ttf") format("truetype");
+  src: url("../fonts/cinzel-700.ttf") format("truetype");
 }
 .ark-slot { display: inline-block; max-width: 100%; }
 .ark-card {
