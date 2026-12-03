@@ -1024,6 +1024,10 @@ button.minimap-room:hover {
 }
 .house-room.peak .house-fog-mark { top: 40%; }
 .house-token {
-  width: 2.4rem; height: 2.4rem; background-size: cover; background-position: center top;
+  z-index: 1;
+  width: 4.6rem; height: 4.6rem; background-size: cover; background-position: center 12%;
   box-shadow: none;
+  -webkit-mask-image: radial-gradient(circle, #000 92%, transparent 100%);
+  mask-image: radial-gradient(circle, #000 92%, transparent 100%);
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.75));
 }
