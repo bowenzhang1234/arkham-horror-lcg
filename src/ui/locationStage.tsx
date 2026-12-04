@@ -225,6 +225,21 @@ const HOUSE_RECTS: Record<string, Rect> = {
   cellar: { left: 47.4, top: 79.2, width: 7.2, height: 8 },
 };
 
+/** Shared label rows on the slice, in image percent: attic, ground floor, cellar. */
+const BAND_Y = [31, 68, 83] as const;
+
+function roomBand(layout: string[][], id: string): number {
+  for (let row = 0; row < layout.length; row++) {
+    if (layout[row]?.includes(id)) return layout.length === 3 ? row : 1;
+  }
+  return 1;
+}
+
+function labelTop(rect: Rect, band: number): string {
+  const y = BAND_Y[Math.min(band, BAND_Y.length - 1)] ?? 58;
+  return `${((y - rect.top) / Math.max(rect.height, 1)) * 100}%`;
+}
+
 type CoverFrame = { left: number; top: number; width: number; height: number };
 
 /** Map image-percent openings onto a box that draws the slice with background-size: cover. */
@@ -313,7 +328,7 @@ export function MiniMap({
               title={id === here ? name : locked ?? name}
               onClick={() => onPick(id)}
             >
-              <b>{name}</b>
+              <b style={{ top: labelTop(rect, roomBand(game.layout, id)) }}>{name}</b>
               <span className="mm-badges">
                 {place?.inPlay && place.clues > 0 && <i className="mm-clue">{place.clues}</i>}
                 {enemies > 0 && <i className="mm-enemy">{enemies}</i>}
@@ -374,16 +389,16 @@ export function MapBoard({
               onClick={() => { if (legal) onMove(id); else if (!isHere) onExplain(id); }}
             >
               {!fog && <span className="house-room-art" style={{ backgroundImage: imageSet(`${import.meta.env.BASE_URL}scenes/${id}.jpg`) }} />}
-              <span className="house-room-label">
+              <span className="house-room-label" style={{ top: labelTop(rect, roomBand(game.layout, id)) }}>
                 <b>{name}</b>
-                {def.location && <small>{zh ? "迷雾" : "Shroud"} {def.location.shroud}</small>}
+                {!fog && def.location && <small>{zh ? "迷雾" : "Shroud"} {def.location.shroud}</small>}
+                {fog && <small className="house-fog-mark">{!place?.inPlay ? (zh ? "尚未入场" : "Not in play") : (zh ? "未揭示" : "Unrevealed")}</small>}
               </span>
               <span className="house-room-badges">
                 {place?.inPlay && place.clues > 0 && <GameToken kind="clue" count={place.clues} lang={lang} density="small" />}
                 {enemies.length > 0 && <em className="mm-enemy">{zh ? `敌人 ${enemies.length}` : `Enemies ${enemies.length}`}</em>}
               </span>
               {isHere && player && <span className="house-token" title={zh ? mustCard(player.id).name.zh : mustCard(player.id).name.en} style={{ backgroundImage: imageSet(`${import.meta.env.BASE_URL}illustrations/${player.id}.jpg`) }} />}
-              {fog && <span className="house-fog-mark">{!place?.inPlay ? (zh ? "尚未入场" : "Not in play") : (zh ? "未揭示" : "Unrevealed")}</span>}
             </button>
           );
         })}
