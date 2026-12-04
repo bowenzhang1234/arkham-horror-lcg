@@ -19,8 +19,7 @@ import { EngravedIcon } from "./cards-ui/icons/engraved.tsx";
 import { GameToken } from "./ui/tokens.tsx";
 import { EndScreen } from "./ui/end.tsx";
 import { EquipmentScreen, LoadoutSummary } from "./ui/equipment.tsx";
-import { CardPeek, GameCard } from "./ui/gamecard.tsx";
-import { Picture, imageSet } from "./ui/picture.tsx";
+import { GameCard } from "./ui/gamecard.tsx";
 
 const SAVE_KEY = "notz-save-v1";
 const LANG_KEY = "notz-lang";
@@ -172,6 +171,7 @@ export default function App() {
             setGame(next);
             if (next.resolution && campaign) setCampaign(applyResolution(campaign, next));
           }}
+          onHome={() => setScreen("home")}
           onContinue={() => { setGame(null); setCampaign(null); setScenarioStart(null); setScreen("home"); }}
           onRestart={() => {
             const base = scenarioStart ?? campaign;
@@ -347,7 +347,7 @@ function Setup({ lang, library, onLibrary, slots, onSlots, onCancel, onStart }: 
   );
 }
 
-function Table({ lang, show, game, rulesOpen, onToggleRules, picked, setPicked, onCommand, onContinue, onRestart }: {
+function Table({ lang, show, game, rulesOpen, onToggleRules, picked, setPicked, onCommand, onHome, onContinue, onRestart }: {
   lang: LangMode;
   show: (t: L10n) => string;
   game: GameState;
@@ -356,6 +356,7 @@ function Table({ lang, show, game, rulesOpen, onToggleRules, picked, setPicked, 
   picked: string[];
   setPicked: (ids: string[]) => void;
   onCommand: (command: { type: string; ids?: string[]; id?: string; locationId?: string; enemyIid?: string; cardIid?: string; abilityIndex?: number; optionId?: string; assetIid?: string | null }) => void;
+  onHome: () => void;
   onContinue: () => void;
   onRestart: () => void;
 }) {
@@ -436,16 +437,11 @@ function Table({ lang, show, game, rulesOpen, onToggleRules, picked, setPicked, 
   }
 
   return (
-    <main
-      className={`table ${showMap ? "map-mode" : "scene-mode"} ${gear ? "gear-open" : ""}`}
-      style={{
-        ["--house-slice" as string]: imageSet(`${import.meta.env.BASE_URL}scenes/house-slice.jpg`),
-      }}
-    >
+    <main className={`table ${showMap ? "map-mode" : "scene-mode"} ${gear ? "gear-open" : ""}`}>
       <section className="panel investigator-panel">
         <div className="inv-head">
           <button className="portrait-button" onClick={() => setHeroFace("front")} aria-label={lang === "en" ? "View investigator" : "查看调查员"}>
-            <Picture src={`${import.meta.env.BASE_URL}illustrations/${player.id}.jpg`} alt="" priority="high" />
+            <img src={`${import.meta.env.BASE_URL}illustrations/${player.id}.jpg`} alt="" />
           </button>
           <div>
             <h2>{lang === "en" ? mustCard(player.id).name.en : mustCard(player.id).name.zh}</h2>
@@ -489,6 +485,8 @@ function Table({ lang, show, game, rulesOpen, onToggleRules, picked, setPicked, 
           <button onClick={() => setBagOpen(true)}>{lang === "en" ? "Chaos bag" : "混乱袋"}</button>
           <button onClick={() => setPile("deck")}>{lang === "en" ? "Deck" : "牌组"} {playerDeckIds(game, player.id).length}</button>
           <button aria-pressed={rulesOpen} onClick={onToggleRules}>{lang === "en" ? "Hint" : "提示"}</button>
+          <button onClick={onHome}>{lang === "en" ? "Main menu" : "主菜单"}</button>
+          <button onClick={() => { if (window.confirm(lang === "en" ? "Restart this scenario from the beginning?" : "从头重开这个场景？")) onRestart(); }}>{lang === "en" ? "Restart" : "重开"}</button>
         </div>,
         chromeSlot,
       )}
@@ -561,7 +559,7 @@ function Table({ lang, show, game, rulesOpen, onToggleRules, picked, setPicked, 
                 }}
               >
                 {selected && <span className="check">✓</span>}
-                <GameCard defId={game.cards[iid]!.defId} lang={lang} size="hand" preview selected={selected} unplayable={!playable && !choosing} />
+                <GameCard defId={game.cards[iid]!.defId} lang={lang} size="hand" selected={selected} unplayable={!playable && !choosing} />
               </div>
             );
           })}
@@ -934,7 +932,6 @@ function PileFace({
 function MiniCard({ inst, lang, span = 1 }: { inst: CardInst; lang: LangMode; span?: number }) {
   const def = cardDef(inst);
   return (
-    <CardPeek defId={inst.defId} lang={lang} exhausted={inst.exhausted} damage={inst.tokens.damage} horror={inst.tokens.horror}>
     <span className="enemy-chip slot-card" style={{ gridColumn: `span ${span}` }}>
       <CardImage code={inst.defId} alt="" />
       <span>
@@ -946,7 +943,6 @@ function MiniCard({ inst, lang, span = 1 }: { inst: CardInst; lang: LangMode; sp
         </span>
       </span>
     </span>
-    </CardPeek>
   );
 }
 
