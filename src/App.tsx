@@ -19,7 +19,8 @@ import { EngravedIcon } from "./cards-ui/icons/engraved.tsx";
 import { GameToken } from "./ui/tokens.tsx";
 import { EndScreen } from "./ui/end.tsx";
 import { EquipmentScreen, LoadoutSummary } from "./ui/equipment.tsx";
-import { GameCard } from "./ui/gamecard.tsx";
+import { CardPeek, GameCard } from "./ui/gamecard.tsx";
+import { Picture, imageSet } from "./ui/picture.tsx";
 
 const SAVE_KEY = "notz-save-v1";
 const LANG_KEY = "notz-lang";
@@ -171,8 +172,13 @@ export default function App() {
             setGame(next);
             if (next.resolution && campaign) setCampaign(applyResolution(campaign, next));
           }}
-          onHome={() => setScreen("home")}
-          onContinue={() => { setGame(null); setCampaign(null); setScenarioStart(null); setScreen("home"); }}
+          onContinue={() => {
+            localStorage.removeItem(SAVE_KEY);
+            setGame(null);
+            setCampaign(null);
+            setScenarioStart(null);
+            setScreen("home");
+          }}
           onRestart={() => {
             const base = scenarioStart ?? campaign;
             if (!base) return;
@@ -347,7 +353,7 @@ function Setup({ lang, library, onLibrary, slots, onSlots, onCancel, onStart }: 
   );
 }
 
-function Table({ lang, show, game, rulesOpen, onToggleRules, picked, setPicked, onCommand, onHome, onContinue, onRestart }: {
+function Table({ lang, show, game, rulesOpen, onToggleRules, picked, setPicked, onCommand, onContinue, onRestart }: {
   lang: LangMode;
   show: (t: L10n) => string;
   game: GameState;
@@ -356,7 +362,6 @@ function Table({ lang, show, game, rulesOpen, onToggleRules, picked, setPicked, 
   picked: string[];
   setPicked: (ids: string[]) => void;
   onCommand: (command: { type: string; ids?: string[]; id?: string; locationId?: string; enemyIid?: string; cardIid?: string; abilityIndex?: number; optionId?: string; assetIid?: string | null }) => void;
-  onHome: () => void;
   onContinue: () => void;
   onRestart: () => void;
 }) {
@@ -369,6 +374,15 @@ function Table({ lang, show, game, rulesOpen, onToggleRules, picked, setPicked, 
   const [bagOpen, setBagOpen] = useState(false);
   const [spend, setSpend] = useState(false);
   const [showMap, setShowMap] = useState(false);
+  const [leaveOpen, setLeaveOpen] = useState(false);
+  useEffect(() => {
+    if (!leaveOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setLeaveOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [leaveOpen]);
   const [moveNote, setMoveNote] = useState<string | null>(null);
   const [chromeSlot, setChromeSlot] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
@@ -437,11 +451,16 @@ function Table({ lang, show, game, rulesOpen, onToggleRules, picked, setPicked, 
   }
 
   return (
-    <main className={`table ${showMap ? "map-mode" : "scene-mode"} ${gear ? "gear-open" : ""}`}>
+    <main
+      className={`table ${showMap ? "map-mode" : "scene-mode"} ${gear ? "gear-open" : ""}`}
+      style={{
+        ["--house-slice" as string]: imageSet(`${import.meta.env.BASE_URL}scenes/house-slice.jpg`),
+      }}
+    >
       <section className="panel investigator-panel">
         <div className="inv-head">
           <button className="portrait-button" onClick={() => setHeroFace("front")} aria-label={lang === "en" ? "View investigator" : "查看调查员"}>
-            <img src={`${import.meta.env.BASE_URL}illustrations/${player.id}.jpg`} alt="" />
+            <Picture src={`${import.meta.env.BASE_URL}illustrations/${player.id}.jpg`} alt="" priority="high" />
           </button>
           <div>
             <h2>{lang === "en" ? mustCard(player.id).name.en : mustCard(player.id).name.zh}</h2>
@@ -485,8 +504,7 @@ function Table({ lang, show, game, rulesOpen, onToggleRules, picked, setPicked, 
           <button onClick={() => setBagOpen(true)}>{lang === "en" ? "Chaos bag" : "混乱袋"}</button>
           <button onClick={() => setPile("deck")}>{lang === "en" ? "Deck" : "牌组"} {playerDeckIds(game, player.id).length}</button>
           <button aria-pressed={rulesOpen} onClick={onToggleRules}>{lang === "en" ? "Hint" : "提示"}</button>
-          <button onClick={onHome}>{lang === "en" ? "Main menu" : "主菜单"}</button>
-          <button onClick={() => { if (window.confirm(lang === "en" ? "Restart this scenario from the beginning?" : "从头重开这个场景？")) onRestart(); }}>{lang === "en" ? "Restart" : "重开"}</button>
+          <button onClick={() => setLeaveOpen(true)}>{lang === "en" ? "Menu" : "菜单"}</button>
         </div>,
         chromeSlot,
       )}
@@ -559,7 +577,7 @@ function Table({ lang, show, game, rulesOpen, onToggleRules, picked, setPicked, 
                 }}
               >
                 {selected && <span className="check">✓</span>}
-                <GameCard defId={game.cards[iid]!.defId} lang={lang} size="hand" selected={selected} unplayable={!playable && !choosing} />
+                <GameCard defId={game.cards[iid]!.defId} lang={lang} size="hand" preview selected={selected} unplayable={!playable && !choosing} />
               </div>
             );
           })}
@@ -606,6 +624,19 @@ function Table({ lang, show, game, rulesOpen, onToggleRules, picked, setPicked, 
           onCommand={(action) => onCommand(action.command)}
           onClose={() => setGear(false)}
         />
+      )}
+      {leaveOpen && (
+        <div className="overlay leave-overlay" role="dialog" aria-modal="true" aria-label={lang === "en" ? "Leave this game?" : "离开这局？"} onClick={() => setLeaveOpen(false)}>
+          <div className="leave-sheet" onClick={(event) => event.stopPropagation()}>
+            <h2>{lang === "en" ? "Leave this game?" : "离开这局？"}</h2>
+            <p>{lang === "en" ? "Progress in this scenario will be discarded." : "当前进度会被丢掉。"}</p>
+            <div className="row">
+              <button className="primary" type="button" onClick={onContinue}>{lang === "en" ? "Main menu" : "返回主菜单"}</button>
+              <button type="button" onClick={() => { setLeaveOpen(false); onRestart(); }}>{lang === "en" ? "Restart scenario" : "重开本场"}</button>
+              <button className="ghost" type="button" onClick={() => setLeaveOpen(false)}>{lang === "en" ? "Cancel" : "取消"}</button>
+            </div>
+          </div>
+        </div>
       )}
       {game.resolution && <EndScreen game={game} lang={lang} onTitle={onContinue} onRestart={onRestart} />}
       {story && <StoryReader id={story} lang={lang} show={show} progress={storyProgress(game, story, lang)} onClose={() => setStory(null)} />}
@@ -932,6 +963,7 @@ function PileFace({
 function MiniCard({ inst, lang, span = 1 }: { inst: CardInst; lang: LangMode; span?: number }) {
   const def = cardDef(inst);
   return (
+    <CardPeek defId={inst.defId} lang={lang} exhausted={inst.exhausted} damage={inst.tokens.damage} horror={inst.tokens.horror}>
     <span className="enemy-chip slot-card" style={{ gridColumn: `span ${span}` }}>
       <CardImage code={inst.defId} alt="" />
       <span>
@@ -943,6 +975,7 @@ function MiniCard({ inst, lang, span = 1 }: { inst: CardInst; lang: LangMode; sp
         </span>
       </span>
     </span>
+    </CardPeek>
   );
 }
 
