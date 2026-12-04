@@ -1,8 +1,11 @@
+import { useLayoutEffect, useRef, useState } from "react";
 import type { LegalAction } from "../engine/play.ts";
 import type { CardInst, GameState, LangMode } from "../engine/model.ts";
 import { cardDef, enemiesAt, hasKeyword } from "../engine/query.ts";
 import { mustCard } from "../engine/registry.ts";
 import { ArtCrop } from "./art.tsx";
+import { imageSet } from "./picture.tsx";
+import { CardPeek } from "./gamecard.tsx";
 import { LocationScene } from "./scene.tsx";
 import { GameToken } from "./tokens.tsx";
 
@@ -190,6 +193,7 @@ function EnemyChip({
   const fight = actions.find((action) => action.command.type === "fight" && action.command.enemyIid === enemy.iid);
   const evade = actions.find((action) => action.command.type === "evade" && action.command.enemyIid === enemy.iid);
   return (
+    <CardPeek defId={enemy.defId} lang={lang} exhausted={enemy.exhausted} damage={enemy.tokens.damage} horror={enemy.tokens.horror}>
     <article className="threat-chip">
       <ArtCrop code={enemy.defId} alt="" />
       <div>
@@ -202,19 +206,76 @@ function EnemyChip({
         </span>
       </div>
     </article>
+    </CardPeek>
   );
 }
 
-type Rect = { left: number; top: number; width: number; height: number };
+type Rect = { left: number; top: number; width: number; height: number; clip?: string };
 
-/** Room rectangles over the house cross-section art (percent of the slice). */
+/**
+ * Openings measured on public/scenes/house-slice.jpg (1920×1280).
+ * Percent of that image, inset inside the walls, roof, and cellar door.
+ */
+const SLICE_ASPECT = 1920 / 1280;
 const HOUSE_RECTS: Record<string, Rect> = {
-  attic: { left: 31, top: 20, width: 38, height: 21 },
-  left: { left: 15.5, top: 42, width: 26, height: 33 },
-  mid: { left: 42, top: 42, width: 14.5, height: 33 },
-  right: { left: 57, top: 42, width: 26.5, height: 33 },
-  cellar: { left: 15, top: 77.5, width: 70, height: 13.5 },
+  attic: { left: 32, top: 21, width: 36, height: 19.2, clip: "polygon(50% 0%, 0% 100%, 100% 100%)" },
+  left: { left: 20.4, top: 43.4, width: 21.4, height: 33.6 },
+  mid: { left: 44.6, top: 44.2, width: 11.8, height: 29.6 },
+  right: { left: 59, top: 43.4, width: 21.6, height: 32 },
+  cellar: { left: 47.4, top: 79.2, width: 7.2, height: 8 },
 };
+
+/** Shared label rows on the slice, in image percent: attic, ground floor, cellar. */
+const BAND_Y = [31, 68, 83] as const;
+
+function roomBand(layout: string[][], id: string): number {
+  for (let row = 0; row < layout.length; row++) {
+    if (layout[row]?.includes(id)) return layout.length === 3 ? row : 1;
+  }
+  return 1;
+}
+
+function labelTop(rect: Rect, band: number): string {
+  const y = BAND_Y[Math.min(band, BAND_Y.length - 1)] ?? 58;
+  return `${((y - rect.top) / Math.max(rect.height, 1)) * 100}%`;
+}
+
+type CoverFrame = { left: number; top: number; width: number; height: number };
+
+/** Map image-percent openings onto a box that draws the slice with background-size: cover. */
+function useCoverFrame(ref: { current: HTMLElement | null }): CoverFrame {
+  const [frame, setFrame] = useState<CoverFrame>({ left: 0, top: 0, width: 0, height: 0 });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => {
+      const { width, height } = el.getBoundingClientRect();
+      const scale = Math.max(width / SLICE_ASPECT, height);
+      const dispH = scale;
+      const dispW = scale * SLICE_ASPECT;
+      setFrame({ left: (width - dispW) / 2, top: (height - dispH) / 2, width: dispW, height: dispH });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref]);
+  return frame;
+}
+
+function openingStyle(rect: Rect, frame?: CoverFrame): { left: string; top: string; width: string; height: string; clipPath?: string } {
+  const clipPath = rect.clip;
+  if (!frame) {
+    return { left: `${rect.left}%`, top: `${rect.top}%`, width: `${rect.width}%`, height: `${rect.height}%`, clipPath };
+  }
+  return {
+    left: `${frame.left + (rect.left / 100) * frame.width}px`,
+    top: `${frame.top + (rect.top / 100) * frame.height}px`,
+    width: `${(rect.width / 100) * frame.width}px`,
+    height: `${(rect.height / 100) * frame.height}px`,
+    clipPath,
+  };
+}
 
 function roomRect(layout: string[][], id: string): Rect {
   for (let row = 0; row < layout.length; row++) {
@@ -261,13 +322,13 @@ export function MiniMap({
             <button
               key={id}
               type="button"
-              className={`minimap-room ${id === here ? "here" : ""} ${fog ? "fog" : "revealed"}`}
-              style={{ left: `${rect.left}%`, top: `${rect.top}%`, width: `${rect.width}%`, height: `${rect.height}%` }}
+              className={`minimap-room ${id === here ? "here" : ""} ${fog ? "fog" : "revealed"} ${rect.height < 12 ? "tight" : ""}`}
+              style={openingStyle(rect)}
               aria-current={id === here ? "true" : undefined}
               title={id === here ? name : locked ?? name}
               onClick={() => onPick(id)}
             >
-              <b>{name}</b>
+              <b style={{ top: labelTop(rect, roomBand(game.layout, id)) }}>{name}</b>
               <span className="mm-badges">
                 {place?.inPlay && place.clues > 0 && <i className="mm-clue">{place.clues}</i>}
                 {enemies > 0 && <i className="mm-enemy">{enemies}</i>}
@@ -303,10 +364,11 @@ export function MapBoard({
   const zh = lang === "zh";
   const ids = game.layout.flat().filter(Boolean);
   const player = game.investigators[game.activeId] ?? game.investigators[game.leadId];
+  const sliceRef = useRef<HTMLDivElement>(null);
+  const frame = useCoverFrame(sliceRef);
   return (
     <div className="map-wrap house-map" role="dialog" aria-modal="true" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <button type="button" className="house-map-close" onClick={onClose}>{zh ? "关闭" : "Close"} ✕</button>
-      <div className="house-slice">
+      <div className="house-slice" ref={sliceRef}>
         {ids.map((id) => {
           const place = game.locations[id];
           const def = mustCard(id);
@@ -321,34 +383,29 @@ export function MapBoard({
             <button
               key={id}
               type="button"
-              className={`house-room ${isHere ? "here" : ""} ${legal ? "legal" : ""} ${fog ? "fog" : "revealed"} ${locked ? "locked" : ""}`}
-              style={{
-                left: `${rect.left}%`,
-                top: `${rect.top}%`,
-                width: `${rect.width}%`,
-                height: `${rect.height}%`,
-                backgroundImage: fog ? undefined : `url(${import.meta.env.BASE_URL}scenes/${id}.jpg)`,
-              }}
+              className={`house-room ${isHere ? "here" : ""} ${legal ? "legal" : ""} ${fog ? "fog" : "revealed"} ${locked ? "locked" : ""} ${rect.height < 12 ? "tight" : ""} ${rect.clip ? "peak" : ""}`}
+              style={openingStyle(rect, frame)}
               aria-pressed={isHere}
               onClick={() => { if (legal) onMove(id); else if (!isHere) onExplain(id); }}
             >
-              <span className="house-room-shade" />
-              <span className="house-room-label">
+              {!fog && <span className="house-room-art" style={{ backgroundImage: imageSet(`${import.meta.env.BASE_URL}scenes/${id}.jpg`) }} />}
+              <span className="house-room-label" style={{ top: labelTop(rect, roomBand(game.layout, id)) }}>
                 <b>{name}</b>
-                {def.location && !fog && <small>{zh ? "迷雾" : "Shroud"} {def.location.shroud}</small>}
+                {!fog && def.location && <small>{zh ? "迷雾" : "Shroud"} {def.location.shroud}</small>}
+                {fog && <small className="house-fog-mark">{!place?.inPlay ? (zh ? "尚未入场" : "Not in play") : (zh ? "未揭示" : "Unrevealed")}</small>}
               </span>
               <span className="house-room-badges">
                 {place?.inPlay && place.clues > 0 && <GameToken kind="clue" count={place.clues} lang={lang} density="small" />}
                 {enemies.length > 0 && <em className="mm-enemy">{zh ? `敌人 ${enemies.length}` : `Enemies ${enemies.length}`}</em>}
               </span>
-              {isHere && player && <span className="house-token" title={zh ? mustCard(player.id).name.zh : mustCard(player.id).name.en} style={{ backgroundImage: `url(${import.meta.env.BASE_URL}illustrations/${player.id}.jpg)` }} />}
-              {fog && <span className="house-fog-mark">{!place?.inPlay ? (zh ? "尚未入场" : "Not in play") : (zh ? "未揭示" : "Unrevealed")}</span>}
+              {isHere && player && <span className="house-token" title={zh ? mustCard(player.id).name.zh : mustCard(player.id).name.en} style={{ backgroundImage: imageSet(`${import.meta.env.BASE_URL}illustrations/${player.id}.jpg`) }} />}
             </button>
           );
         })}
       </div>
+      <button type="button" className="house-map-close" onClick={onClose}>{zh ? "关闭" : "Close"} ✕</button>
       {note && <p className="map-note" role="status">{note}</p>}
-      <p className="map-hint">{zh ? "点发光的相邻房间即可移动。雾里是还没揭示的房间。" : "Click a glowing adjacent room to move. Fog hides unrevealed rooms."}</p>
+      <p className="map-hint">{zh ? "点相邻房间即可移动。雾里是还没揭示的房间。" : "Click an adjacent room to move. Fog hides unrevealed rooms."}</p>
     </div>
   );
 }
