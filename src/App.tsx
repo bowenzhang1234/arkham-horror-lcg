@@ -172,7 +172,13 @@ export default function App() {
             setGame(next);
             if (next.resolution && campaign) setCampaign(applyResolution(campaign, next));
           }}
-          onContinue={() => { setGame(null); setCampaign(null); setScenarioStart(null); setScreen("home"); }}
+          onContinue={() => {
+            localStorage.removeItem(SAVE_KEY);
+            setGame(null);
+            setCampaign(null);
+            setScenarioStart(null);
+            setScreen("home");
+          }}
           onRestart={() => {
             const base = scenarioStart ?? campaign;
             if (!base) return;
@@ -368,6 +374,15 @@ function Table({ lang, show, game, rulesOpen, onToggleRules, picked, setPicked, 
   const [bagOpen, setBagOpen] = useState(false);
   const [spend, setSpend] = useState(false);
   const [showMap, setShowMap] = useState(false);
+  const [leaveOpen, setLeaveOpen] = useState(false);
+  useEffect(() => {
+    if (!leaveOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setLeaveOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [leaveOpen]);
   const [moveNote, setMoveNote] = useState<string | null>(null);
   const [chromeSlot, setChromeSlot] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
@@ -489,6 +504,7 @@ function Table({ lang, show, game, rulesOpen, onToggleRules, picked, setPicked, 
           <button onClick={() => setBagOpen(true)}>{lang === "en" ? "Chaos bag" : "混乱袋"}</button>
           <button onClick={() => setPile("deck")}>{lang === "en" ? "Deck" : "牌组"} {playerDeckIds(game, player.id).length}</button>
           <button aria-pressed={rulesOpen} onClick={onToggleRules}>{lang === "en" ? "Hint" : "提示"}</button>
+          <button onClick={() => setLeaveOpen(true)}>{lang === "en" ? "Menu" : "菜单"}</button>
         </div>,
         chromeSlot,
       )}
@@ -608,6 +624,19 @@ function Table({ lang, show, game, rulesOpen, onToggleRules, picked, setPicked, 
           onCommand={(action) => onCommand(action.command)}
           onClose={() => setGear(false)}
         />
+      )}
+      {leaveOpen && (
+        <div className="overlay leave-overlay" role="dialog" aria-modal="true" aria-label={lang === "en" ? "Leave this game?" : "离开这局？"} onClick={() => setLeaveOpen(false)}>
+          <div className="leave-sheet" onClick={(event) => event.stopPropagation()}>
+            <h2>{lang === "en" ? "Leave this game?" : "离开这局？"}</h2>
+            <p>{lang === "en" ? "Progress in this scenario will be discarded." : "当前进度会被丢掉。"}</p>
+            <div className="row">
+              <button className="primary" type="button" onClick={onContinue}>{lang === "en" ? "Main menu" : "返回主菜单"}</button>
+              <button type="button" onClick={() => { setLeaveOpen(false); onRestart(); }}>{lang === "en" ? "Restart scenario" : "重开本场"}</button>
+              <button className="ghost" type="button" onClick={() => setLeaveOpen(false)}>{lang === "en" ? "Cancel" : "取消"}</button>
+            </div>
+          </div>
+        </div>
       )}
       {game.resolution && <EndScreen game={game} lang={lang} onTitle={onContinue} onRestart={onRestart} />}
       {story && <StoryReader id={story} lang={lang} show={show} progress={storyProgress(game, story, lang)} onClose={() => setStory(null)} />}
